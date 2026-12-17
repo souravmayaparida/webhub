@@ -745,45 +745,8 @@ input[type=number].fi:hover::-webkit-inner-spin-button{opacity:1}
 <script>
 /* ── helpers ──────────────────────────────── */
 const $ = id => document.getElementById(id);
-// const gs = google.script.run;
-
-
-const API = 'https://script.google.com/a/macros/imerit.net/s/AKfycbwX1BUpIFg9tMHNv5Yfixc0owJvJBRSQZWmMngB82GZQDFkk9enJ0aO1r5O_50Nw0PB/exec';
-function shim(ok, fail) {
-  return new Proxy({}, { get(_, name) {
-    if (name === 'withSuccessHandler') return f => shim(f, fail);
-    if (name === 'withFailureHandler') return f => shim(ok, f);
-    return (...args) => {
-      let token = '';
-      try { token = JSON.parse(localStorage.getItem('wfhub_user')).token; } catch (e) {}
-      fetch(API, { method: 'POST', credentials: 'omit', body: JSON.stringify({ fn: name, args, token }) })
-        .then(r => r.json())
-        .then(d => {
-          if (d.error === 'SESSION_EXPIRED') { localStorage.removeItem('wfhub_user'); location.reload(); }
-          if (d.error) throw new Error(d.error);
-          return d.ok;
-        })
-        .then(ok || (() => {}), fail || console.error);
-    };
-  } });
-}
-const gs = shim();
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-const RESET_TOKEN = new URLSearchParams(location.search).get('token') || "";
-// const RESET_TOKEN = <?!= JSON.stringify(resetToken || "") ?>;
+const gs = google.script.run;
+const RESET_TOKEN = <?!= JSON.stringify(resetToken || "") ?>;
 
 /* HTML-escape any dynamic/user-supplied text before it goes into innerHTML.
    Fixes a stored-XSS gap where names/emails/config labels could inject markup. */
@@ -1050,18 +1013,10 @@ function doResetPassword() {
   }).resetPasswordWithToken(RESET_CTX.token, p1);
 }
 
-// function logout() {
-//   localStorage.removeItem("wfhub_user");
-//   runGS(url => window.open(url, "_top")).getScriptUrl();
-// }
-
 function logout() {
-  gs.withSuccessHandler(done).withFailureHandler(done).apiLogout();
-  function done() { localStorage.removeItem("wfhub_user"); location.reload(); }
+  localStorage.removeItem("wfhub_user");
+  runGS(url => window.open(url, "_top")).getScriptUrl();
 }
-
-
-
 
 /* ── mobile sidebar ───────────────────────── */
 function toggleMobSidebar() {
@@ -1333,17 +1288,19 @@ function renderUserForm() {
             <div class="break-chip"><i class="bi bi-cup-hot-fill"></i> On break: <span id="pg-tb">0s</span></div>
             <div class="sync-row"><span class="sdot" id="sdot" style="background:var(--border);animation:none"></span>
             <span id="sync-lbl">Draft: Never</span></div>
-  
+  <button id="sub-btn" class="submit-btn" onclick="finalSubmit()">
+          <i class="bi bi-send-fill"></i> Complete Submission
+        </button>
               <div class="break-chip"><i class="bi bi-hourglass-split"></i> Time left to Auto logout: <span id="pg-lapse">09:00:00</span></div>
-            <button class="btn btn-warn btn-block btn-sm" onclick="startBreak()">
-              <i class="bi bi-pause-fill"></i> Take Break
-            </button>
+
             <div style="text-align:center;padding:1rem 0;font-weight:700"><span style="color:var(--muted)">-----</span><span style="color:var(--err);display:inline-block;animation:pulse 2s ease-in-out infinite">iMerit</span><span style="color:var(--muted)">-----</span></div>
           </div>
         </div>
-        <button id="sub-btn" class="submit-btn" onclick="finalSubmit()">
-          <i class="bi bi-send-fill"></i> Complete Submission
-        </button>
+        
+
+                    <button class="btn btn-warn btn-block btn-sm" onclick="startBreak()">
+              <i class="bi bi-pause-fill"></i> Take Break
+            </button>
         </div>
       </div>
     </div>
