@@ -1,0 +1,3196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base target="_top">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Workflow Hub</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<style>
+/* ══ DESIGN TOKENS ═══════════════════════════════════════ */
+:root{
+  --acc:#4f46e5; --acc2:#8b5cf6; --acc3:#06b6d4; --acc-glow:rgba(79,70,229,.20);
+  --ok:#10b981;  --warn:#f59e0b; --err:#ef4444;
+  --bg:#f3f4f8;  --card:#ffffff; --border:#e4e7ee;
+  --txt:#161a2b; --muted:#64748b; --subtle:#94a3b8;
+  --sb-bg:#0b1020; --sb-border:rgba(255,255,255,.08);
+  --r:16px; --r-sm:10px; --r-xs:7px;
+  --shadow:0 1px 2px rgba(15,23,42,.04),0 6px 20px rgba(15,23,42,.06);
+  --shadow-md:0 6px 14px rgba(15,23,42,.06),0 16px 40px rgba(15,23,42,.10);
+  --shadow-lg:0 20px 70px rgba(10,12,30,.35);
+  --font:'Inter',system-ui,sans-serif;
+  --font-display:'Space Grotesk','Inter',system-ui,sans-serif;
+  --font-mono:'JetBrains Mono','Courier New',monospace;
+  --sb-w:230px;
+  --ease:cubic-bezier(.22,.9,.32,1);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{height:100%;-webkit-tap-highlight-color:transparent}
+body{height:100%;font-family:var(--font);font-size:14px;color:var(--txt);background:var(--bg);
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+button,input,select,textarea{font-family:var(--font)}
+button{cursor:pointer;border:none;outline:none}
+a{color:var(--acc);text-decoration:none}
+.hidden{display:none!important}
+img{max-width:100%}
+
+/* focus visibility (a11y) */
+button:focus-visible,.fi:focus-visible,.finput:focus-visible,
+input:focus-visible,select:focus-visible,.nav-item:focus-visible{
+  outline:2px solid var(--acc);outline-offset:2px}
+
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important}
+}
+
+/* ══ SCROLLBAR ════════════════════════════════════════════ */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:99px}
+::-webkit-scrollbar-thumb:hover{background:var(--subtle)}
+
+/* ══ TOAST ════════════════════════════════════════════════ */
+#toast-root{position:fixed;top:16px;right:16px;z-index:99999;
+  display:flex;flex-direction:column;gap:8px;pointer-events:none;max-width:320px}
+.toast{display:flex;align-items:flex-start;gap:10px;padding:12px 15px;border-radius:12px;
+  font-size:.8rem;font-weight:600;color:#fff;pointer-events:auto;
+  box-shadow:var(--shadow-md);opacity:0;transform:translateX(24px) scale(.97);
+  transition:all .32s var(--ease)}
+.toast.in{opacity:1;transform:none}
+.toast i{font-size:.95rem;margin-top:1px;flex-shrink:0}
+.toast.success{background:linear-gradient(135deg,#10b981,#059669)}
+.toast.error{background:linear-gradient(135deg,#ef4444,#dc2626)}
+.toast.info{background:linear-gradient(135deg,var(--acc),var(--acc2))}
+
+/* ══ BUTTONS ══════════════════════════════════════════════ */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:.62rem 1.15rem;border-radius:var(--r-sm);font-size:.83rem;font-weight:600;
+  transition:all .16s var(--ease);outline:none;border:none;line-height:1.2;letter-spacing:.1px}
+.btn:disabled{opacity:.5;pointer-events:none}
+.btn:active:not(:disabled){transform:scale(.97)}
+.btn-primary{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;
+  box-shadow:0 3px 14px var(--acc-glow)}
+.btn-primary:hover{filter:brightness(1.08);box-shadow:0 8px 22px var(--acc-glow);transform:translateY(-1px)}
+.btn-success{background:linear-gradient(135deg,#10b981,#059669);color:#fff}
+.btn-success:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.btn-danger{background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff}
+.btn-danger:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.btn-warn{background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff}
+.btn-warn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.btn-outline{background:var(--card);border:1.5px solid var(--border);color:var(--txt)}
+.btn-outline:hover{border-color:var(--acc);color:var(--acc);background:#f7f7ff}
+.btn-ghost{background:transparent;color:var(--muted);font-size:.8rem}
+.btn-ghost:hover{color:var(--acc)}
+.btn-sm{padding:.4rem .82rem;font-size:.76rem;border-radius:var(--r-xs)}
+.btn-block{width:100%}
+.btn-icon{padding:.44rem .6rem;border-radius:var(--r-xs)}
+
+/* ══ BADGES ═══════════════════════════════════════════════ */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 10px;
+  border-radius:99px;font-size:.67rem;font-weight:700;letter-spacing:.2px}
+.bg-ok{background:#d1fae5;color:#065f46}
+.bg-warn{background:#fef3c7;color:#92400e}
+.bg-err{background:#fee2e2;color:#991b1b}
+.bg-blue{background:#dbeafe;color:#1e40af}
+.bg-purple{background:#ede9fe;color:#4c1d95}
+.bg-gray{background:#f1f5f9;color:#475569}
+
+/* ══ AUTH ══════════════════════════════════════════════════ */
+#auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;
+  background:
+    radial-gradient(ellipse 60% 45% at 15% 0%,rgba(79,70,229,.35),transparent 60%),
+    radial-gradient(ellipse 55% 50% at 100% 100%,rgba(6,182,212,.22),transparent 60%),
+    linear-gradient(160deg,#080b17 0%,#120f2b 55%,#080b17 100%);
+  padding:1.25rem;position:relative;overflow:hidden}
+#auth-wrap::before{content:'';position:absolute;width:460px;height:460px;border-radius:50%;
+  background:radial-gradient(circle,rgba(139,92,246,.16),transparent 70%);
+  top:-180px;left:-140px;filter:blur(2px)}
+#auth-wrap::after{content:'';position:absolute;width:520px;height:520px;border-radius:50%;
+  background:radial-gradient(circle,rgba(6,182,212,.14),transparent 70%);
+  bottom:-220px;right:-120px}
+
+.auth-shell{display:flex;width:100%;max-width:880px;min-height:560px;
+  background:#fff;border-radius:26px;box-shadow:var(--shadow-lg);overflow:hidden;
+  position:relative;z-index:1;animation:auth-in .55s var(--ease) both}
+@keyframes auth-in{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
+
+/* left brand / visual panel */
+.auth-visual{flex:1;position:relative;padding:2.6rem 2.4rem;color:#fff;overflow:hidden;
+  background:
+    radial-gradient(circle at 20% 15%,rgba(124,77,255,.55),transparent 55%),
+    radial-gradient(circle at 85% 85%,rgba(0,229,255,.35),transparent 50%),
+    linear-gradient(155deg,#0c1030 0%,#151140 60%,#0c1030 100%);
+  display:flex;flex-direction:column}
+.auth-visual::before{content:'';position:absolute;inset:0;opacity:.5;
+  background-image:radial-gradient(rgba(255,255,255,.14) 1px,transparent 1px);
+  background-size:22px 22px;mask-image:radial-gradient(ellipse 80% 70% at 30% 30%,#000,transparent 75%)}
+.av-badge{width:46px;height:46px;border-radius:13px;
+  background:linear-gradient(135deg,var(--acc),var(--acc2));
+  display:flex;align-items:center;justify-content:center;position:relative;z-index:1;
+  box-shadow:0 8px 22px rgba(79,70,229,.5);margin-bottom:1.6rem}
+.av-badge i{font-size:1.3rem}
+.auth-visual h1{position:relative;z-index:1;font-family:var(--font-display);
+  font-size:1.9rem;font-weight:700;letter-spacing:-.5px;line-height:1.15;margin-bottom:.7rem}
+.auth-visual>p{position:relative;z-index:1;color:rgba(255,255,255,.55);font-size:.86rem;
+  line-height:1.55;max-width:290px;margin-bottom:1.8rem}
+.av-points{position:relative;z-index:1;list-style:none;display:flex;flex-direction:column;gap:.75rem;margin-bottom:auto}
+.av-points li{display:flex;align-items:center;gap:.6rem;font-size:.82rem;color:rgba(255,255,255,.8);font-weight:500}
+.av-points li i{color:var(--acc3);font-size:.95rem;flex-shrink:0}
+.av-foot{position:relative;z-index:1;display:flex;align-items:center;gap:.5rem;
+  font-size:.68rem;color:rgba(255,255,255,.35);font-family:var(--font-mono);letter-spacing:.3px;
+  padding-top:1.6rem;border-top:1px solid rgba(255,255,255,.08);margin-top:1.6rem}
+.av-foot .lv{width:7px;height:7px;border-radius:50%;background:var(--acc3);flex-shrink:0;
+  box-shadow:0 0 8px var(--acc3);animation:blink 1.6s infinite}
+
+.auth-card{background:#fff;padding:2.6rem 2.5rem;width:100%;max-width:408px;
+  position:relative;z-index:1;margin:0 auto;display:flex;flex-direction:column;justify-content:center}
+.auth-logo{width:54px;height:54px;border-radius:16px;
+  background:linear-gradient(135deg,var(--acc),var(--acc2));
+  display:flex;align-items:center;justify-content:center;
+  margin:0 auto 1.1rem;box-shadow:0 10px 26px rgba(79,70,229,.4)}
+.auth-logo i{color:#fff;font-size:1.55rem}
+.auth-card h2{font-family:var(--font-display);font-size:1.4rem;font-weight:700;text-align:center;
+  color:#0f172a;margin-bottom:.2rem;letter-spacing:-.2px}
+.auth-sub{text-align:center;color:var(--muted);font-size:.8rem;margin-bottom:1.6rem}
+@media(max-width:899px){
+  .auth-visual{display:none}
+  .auth-shell{max-width:440px;min-height:auto}
+  .auth-card{padding:2.35rem}
+}
+.fgroup{margin-bottom:.85rem}
+.fgroup label{display:block;font-size:.7rem;font-weight:700;color:var(--muted);
+  text-transform:uppercase;letter-spacing:.6px;margin-bottom:.4rem}
+.finput{width:100%;border:1.5px solid var(--border);border-radius:var(--r-sm);
+  padding:.68rem .9rem;font-size:.88rem;outline:none;transition:.18s var(--ease);
+  background:#f8fafc;color:var(--txt)}
+.finput:focus{border-color:var(--acc);background:#fff;box-shadow:0 0 0 4px var(--acc-glow)}
+.finput.err{border-color:var(--err)!important;background:#fff8f8;
+  box-shadow:0 0 0 3px rgba(239,68,68,.1)!important}
+.pw-wrap{position:relative}
+.pw-wrap .finput{padding-right:2.5rem}
+.pw-toggle{position:absolute;right:2px;top:2px;bottom:2px;width:2.2rem;
+  display:flex;align-items:center;justify-content:center;background:transparent;
+  color:var(--subtle);border-radius:0 var(--r-sm) var(--r-sm) 0;transition:.15s}
+.pw-toggle:hover{color:var(--acc)}
+.field-err{color:var(--err);font-size:.68rem;margin-top:.32rem;font-weight:600;
+  display:flex;align-items:center;gap:4px}
+.field-err::before{content:'\F336';font-family:'bootstrap-icons';font-size:.7rem}
+.auth-divider{text-align:center;color:var(--muted);font-size:.75rem;margin:.85rem 0;
+  position:relative}
+.auth-divider::before,.auth-divider::after{content:'';position:absolute;top:50%;
+  width:42%;height:1px;background:var(--border)}
+.auth-divider::before{left:0}.auth-divider::after{right:0}
+
+/* ══ APP SHELL ════════════════════════════════════════════ */
+#app-shell{display:flex;height:100vh;overflow:hidden}
+.sidebar{width:var(--sb-w);background:var(--sb-bg);display:flex;flex-direction:column;
+  flex-shrink:0;overflow:hidden;z-index:200;transition:transform .3s var(--ease);
+  position:relative}
+.sidebar::before{content:'';position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse 100% 40% at 50% 0%,rgba(79,70,229,.18),transparent 70%)}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+
+/* ══ SIDEBAR ══════════════════════════════════════════════ */
+.sb-head{padding:1.15rem .95rem;display:flex;align-items:center;gap:.7rem;
+  border-bottom:1px solid var(--sb-border);position:relative;z-index:1}
+.sb-logo{width:34px;height:34px;border-radius:9px;flex-shrink:0;
+  background:linear-gradient(135deg,var(--acc),var(--acc2));
+  display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(79,70,229,.45)}
+.sb-logo i{color:#fff;font-size:.95rem}
+.sb-brand{font-family:var(--font-display);font-weight:700;font-size:.92rem;color:#fff;
+  white-space:nowrap;overflow:hidden;line-height:1.25;letter-spacing:-.1px}
+.sb-brand small{display:block;font-size:.62rem;font-weight:500;font-family:var(--font);
+  color:rgba(255,255,255,.35);margin-top:1px}
+.sb-nav{flex:1;padding:.65rem .6rem;overflow-y:auto;overflow-x:hidden;position:relative;z-index:1}
+.sb-sect{padding:.7rem .55rem .3rem;font-size:.6rem;font-weight:700;
+  color:rgba(255,255,255,.22);text-transform:uppercase;letter-spacing:1.2px}
+.nav-item{display:flex;align-items:center;gap:.65rem;padding:.5rem .6rem;
+  border-radius:11px;cursor:pointer;color:rgba(255,255,255,.5);
+  transition:all .16s var(--ease);position:relative;margin-bottom:2px}
+.nav-item:hover{background:rgba(255,255,255,.07);color:rgba(255,255,255,.9)}
+.nav-item:hover .nav-ic{background:rgba(255,255,255,.1)}
+.nav-item.active{background:linear-gradient(90deg,rgba(79,70,229,.3),rgba(139,92,246,.1));color:#fff}
+.nav-item.active .nav-ic{background:linear-gradient(135deg,var(--acc),var(--acc3));color:#fff}
+.nav-item.active::before{content:'';position:absolute;left:0;top:20%;bottom:20%;
+  width:3px;border-radius:0 3px 3px 0;
+  background:linear-gradient(180deg,var(--acc3),var(--acc2));
+  box-shadow:0 0 10px var(--acc3)}
+.nav-ic{width:28px;height:28px;border-radius:8px;background:rgba(255,255,255,.05);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .16s var(--ease)}
+.nav-item i{font-size:.95rem;flex-shrink:0;width:18px;text-align:center}
+.nav-label{font-size:.8rem;font-weight:500;white-space:nowrap}
+.nav-badge{margin-left:auto;background:var(--err);color:#fff;border-radius:99px;
+  font-size:.62rem;font-weight:700;padding:1px 6.5px;flex-shrink:0;
+  box-shadow:0 0 0 3px rgba(239,68,68,.15)}
+.sb-sep{height:1px;background:var(--sb-border);margin:.5rem .6rem}
+.sb-foot{padding:.8rem .6rem;border-top:1px solid var(--sb-border);position:relative;z-index:1}
+.user-chip{display:flex;align-items:center;gap:.6rem;padding:.5rem .6rem;
+  border-radius:10px;cursor:pointer;transition:.15s var(--ease)}
+.user-chip:hover{background:rgba(255,255,255,.07)}
+.ava{width:32px;height:32px;border-radius:50%;flex-shrink:0;
+  background:linear-gradient(135deg,var(--acc),var(--acc3));
+  display:flex;align-items:center;justify-content:center;
+  font-weight:700;font-size:.82rem;color:#fff}
+.ava-name{color:#fff;font-size:.78rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ava-role{color:rgba(255,255,255,.35);font-size:.65rem;text-transform:capitalize}
+
+/* ══ MOBILE BOTTOM NAV ════════════════════════════════════ */
+#mob-nav{display:none;position:fixed;bottom:0;left:0;right:0;z-index:300;
+  background:var(--sb-bg);border-top:1px solid var(--sb-border);
+  padding:.5rem 0 calc(.5rem + env(safe-area-inset-bottom));
+  flex-direction:row;justify-content:space-around;align-items:center}
+.mob-nav-item{display:flex;flex-direction:column;align-items:center;gap:3px;
+  padding:.4rem .7rem;border-radius:10px;cursor:pointer;color:rgba(255,255,255,.4);
+  transition:.15s var(--ease);font-size:.6rem;font-weight:600;min-width:50px;text-align:center;
+  position:relative}
+.mob-nav-item i{font-size:1.2rem}
+.mob-nav-item.active{color:var(--acc3)}
+.mob-nav-item span.mnb{position:absolute;top:-4px;right:-4px;background:var(--err);
+  color:#fff;border-radius:99px;font-size:.55rem;padding:1px 4px;font-weight:700}
+
+/* ══ TOPBAR ═══════════════════════════════════════════════ */
+.topbar{background:#fff;border-bottom:1px solid var(--border);
+  padding:.75rem 1.25rem;display:flex;align-items:center;gap:.75rem;flex-shrink:0;
+  min-height:54px}
+.topbar-title{font-family:var(--font-display);font-size:1.02rem;font-weight:600;color:var(--txt);
+  flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.1px}
+.topbar-right{display:flex;align-items:center;gap:.5rem;flex-shrink:0}
+.mob-menu-btn{display:none;padding:.4rem;border-radius:8px;background:transparent;
+  color:var(--muted);font-size:1.1rem}
+.mob-menu-btn:hover{background:var(--bg)}
+
+/* ══ PAGE CONTENT ═════════════════════════════════════════ */
+.page-wrap{flex:1;overflow-y:auto;padding:1.25rem;padding-bottom:5rem;
+  background-image:radial-gradient(rgba(79,70,229,.06) 1px,transparent 1px);
+  background-size:20px 20px}
+@media(min-width:768px){.page-wrap{padding:1.6rem;padding-bottom:1.6rem}}
+
+/* ══ CARDS ════════════════════════════════════════════════ */
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);
+  border:1px solid var(--border);transition:box-shadow .2s var(--ease)}
+.card-hd{padding:.95rem 1.15rem;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap}
+.card-hd h3{font-family:var(--font-display);font-size:.9rem;font-weight:600;color:var(--txt);
+  display:flex;align-items:center;gap:7px;letter-spacing:-.1px}
+.card-hd h3 i{color:var(--acc)}
+.card-body{padding:1.15rem}
+
+/* ══ STAT GRID ════════════════════════════════════════════ */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.8rem;margin-bottom:1.3rem}
+.stat-chip{background:var(--card);border-radius:var(--r);padding:1.05rem 1.15rem;
+  box-shadow:var(--shadow);border:1px solid var(--border);transition:all .2s var(--ease);
+  position:relative;overflow:hidden}
+.stat-chip:hover{transform:translateY(-2px);box-shadow:var(--shadow-md)}
+.stat-chip .s-ic{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;margin-bottom:.65rem}
+.stat-chip .s-val{font-family:var(--font-display);font-size:1.7rem;font-weight:700;line-height:1;color:var(--txt)}
+.stat-chip .s-lbl{font-size:.68rem;color:var(--muted);font-weight:500;margin-top:.3rem}
+.stat-chip .s-bar{height:4px;border-radius:99px;background:#eef0f6;margin-top:.7rem;overflow:hidden}
+.stat-chip .s-bar i{display:block;height:100%;border-radius:99px;transition:width .6s var(--ease)}
+.ic-purple{background:rgba(79,70,229,.1);color:var(--acc)}
+.ic-green{background:rgba(16,185,129,.1);color:var(--ok)}
+.ic-amber{background:rgba(245,158,11,.1);color:var(--warn)}
+.ic-red{background:rgba(239,68,68,.1);color:var(--err)}
+.ic-blue{background:rgba(6,182,212,.1);color:var(--acc3)}
+.ic-teal{background:rgba(20,184,166,.1);color:#14b8a6}
+
+/* ══ TABLE ════════════════════════════════════════════════ */
+.tbl-wrap{overflow:auto;border-radius:var(--r-sm);border:1px solid var(--border)}
+
+#mgr-t th:last-child, #mgr-t td:last-child {
+  position: sticky;
+  right: 0;
+  background: #fff;
+  z-index: 3;
+  box-shadow: -4px 0 6px -4px rgba(15,23,42,.12);
+}
+#mgr-t thead th:last-child {
+  z-index: 6; /* stay above sticky header row too */
+  background: #f8fafc;
+}
+
+table{width:100%;border-collapse:collapse}
+thead th{background:#f8fafc;padding:.68rem .9rem;font-size:.65rem;font-weight:700;
+  color:var(--muted);text-transform:uppercase;letter-spacing:.5px;
+  border-bottom:1px solid var(--border);position:sticky;top:0;z-index:5;white-space:nowrap}
+td{padding:.62rem .9rem;border-bottom:1px solid #f1f5f9;font-size:.8rem;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tbody tr{transition:background .12s}
+tbody tr:hover td{background:#f8f8fd}
+
+/* ══ FORM SHELL ═══════════════════════════════════════════ */
+.form-layout{display:grid;grid-template-columns:1fr;gap:1rem}
+@media(min-width:900px){.form-layout{grid-template-columns:1fr 264px;align-items:start}}
+
+/* Panel that sticks on desktop */
+.form-panel{display:flex;flex-direction:column;gap:.75rem}
+@media(min-width:900px){.form-panel{position:sticky;top:0}}
+
+/* ══ FORM FIELDS ══════════════════════════════════════════ */
+/* Step progress */
+.form-progress{display:flex;align-items:center;gap:.5rem;margin-bottom:1.25rem;overflow-x:auto;padding-bottom:2px}
+.fp-step{display:flex;align-items:center;gap:.4rem;font-size:.72rem;font-weight:600;
+  color:var(--muted);white-space:nowrap;flex-shrink:0}
+.fp-step.done .fp-dot{background:var(--acc)}
+.fp-step.done{color:var(--acc)}
+.fp-dot{width:22px;height:22px;border-radius:50%;background:var(--border);
+  display:flex;align-items:center;justify-content:center;font-size:.62rem;font-weight:700;color:#fff;
+  flex-shrink:0;transition:.2s}
+.fp-line{flex:1;height:2px;background:var(--border);border-radius:99px;min-width:20px}
+
+/* Field wrapper */
+.ff{margin-bottom:1.2rem;animation:ff-in .2s var(--ease) both}
+@keyframes ff-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.ff label{display:flex;align-items:center;gap:4px;
+  font-size:.72rem;font-weight:700;color:#475569;
+  text-transform:uppercase;letter-spacing:.4px;margin-bottom:.45rem}
+.ff label .req{color:var(--err);font-size:.7rem}
+.ff label .hint{margin-left:auto;font-size:.65rem;font-weight:500;
+  color:var(--subtle);text-transform:none;letter-spacing:0}
+
+.ff-group-row{display:flex;gap:1rem;flex-wrap:wrap;margin-bottom:1.2rem}
+.ff-group-row .ff{flex:1;min-width:160px;margin-bottom:0}
+@media(max-width:600px){.ff-group-row{flex-direction:column}}
+
+
+
+/* All field inputs share these */
+.fi{width:100%;border:1.5px solid var(--border);border-radius:var(--r-sm);
+  padding:.64rem .9rem;font-size:.88rem;outline:none;transition:all .18s var(--ease);
+  color:var(--txt);background:#fafbfc;appearance:none;-webkit-appearance:none}
+.fi:focus{border-color:var(--acc);background:#fff;box-shadow:0 0 0 4px var(--acc-glow)}
+.fi:hover:not(:focus){border-color:#c4cdd9}
+.fi.err{border-color:var(--err)!important;background:#fff8f8;
+  box-shadow:0 0 0 3px rgba(239,68,68,.1)!important}
+.fi-err{color:var(--err);font-size:.68rem;margin-top:.3rem;font-weight:600;
+  display:flex;align-items:center;gap:4px}
+.fi-err::before{content:'\F336';font-family:'bootstrap-icons';font-size:.7rem}
+
+/* Select arrow */
+.fi-select-wrap{position:relative}
+.fi-select-wrap::after{content:'\F282';font-family:'bootstrap-icons';
+  position:absolute;right:.75rem;top:50%;transform:translateY(-50%);
+  color:var(--muted);font-size:.8rem;pointer-events:none}
+.fi-select-wrap .fi{padding-right:2.2rem}
+
+/* Textarea */
+.fi-area{min-height:80px;resize:vertical;line-height:1.5}
+
+/* Radio / Checkbox group */
+.fc-group{display:flex;flex-wrap:wrap;gap:.5rem;padding:.25rem 0}
+.fc-group.vertical{flex-direction:column;gap:.35rem}
+.fc-pill{display:flex;align-items:center;gap:0}
+.fc-pill input[type=radio],.fc-pill input[type=checkbox]{display:none}
+.fc-pill label{padding:.44rem .95rem;border-radius:99px;font-size:.8rem;font-weight:600;
+  border:1.5px solid var(--border);color:var(--muted);cursor:pointer;
+  transition:all .16s var(--ease);user-select:none;background:#fafbfc}
+.fc-pill label:hover{border-color:var(--acc);color:var(--acc);background:#f7f7ff}
+.fc-pill input:checked+label{background:linear-gradient(135deg,var(--acc),var(--acc2));
+  color:#fff;border-color:transparent;box-shadow:0 3px 10px var(--acc-glow)}
+
+/* Checkbox pills (multi-select style) */
+.fc-pill input[type=checkbox]:checked+label{background:linear-gradient(135deg,var(--acc),var(--acc2));
+  color:#fff;border-color:transparent}
+
+/* Tag chips */
+.tag-wrap{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:7px;min-height:8px}
+.tag-chip{display:inline-flex;align-items:center;gap:5px;
+  background:linear-gradient(135deg,var(--acc),var(--acc2));
+  color:#fff;border-radius:99px;padding:4px 10px 4px 12px;
+  font-size:.76rem;font-weight:600;animation:ff-in .15s}
+.tag-chip .tx{cursor:pointer;width:16px;height:16px;border-radius:50%;
+  background:rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;
+  font-size:.65rem;transition:.15s;flex-shrink:0}
+.tag-chip .tx:hover{background:rgba(255,255,255,.45)}
+
+/* Multi-input row */
+.multi-row{display:flex;gap:.5rem;align-items:center}
+.fi-num{max-width:90px}
+
+/* Date input fix */
+input[type=date].fi,input[type=number].fi{-moz-appearance:textfield}
+input[type=number].fi::-webkit-inner-spin-button{opacity:0}
+input[type=number].fi:hover::-webkit-inner-spin-button{opacity:1}
+
+/* ══ SESSION PANEL ════════════════════════════════════════ */
+.sess-card{background:var(--card);border:1px solid var(--border);
+  border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
+.sess-top{background:linear-gradient(135deg,var(--acc),var(--acc2) 60%,var(--acc3));
+  padding:.95rem 1rem;color:#fff}
+.sess-top-label{font-size:.62rem;font-weight:700;text-transform:uppercase;
+  letter-spacing:.8px;opacity:.75;margin-bottom:.32rem}
+.sess-top-id{font-size:.7rem;font-family:var(--font-mono);opacity:.9;
+  word-break:break-all;line-height:1.4}
+.sess-body{padding:1.1rem 1rem 1rem;display:flex;flex-direction:column;gap:.85rem;align-items:center}
+
+/* live progress ring — the session's signature element */
+.live-ring{position:relative;width:150px;height:150px;margin:.2rem auto .1rem}
+.ring-svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring-track{fill:none;stroke:#eef0f6;stroke-width:8}
+.ring-fill{fill:none;stroke:url(#ringGrad);stroke-width:8;stroke-linecap:round;
+  stroke-dasharray:326.7256;stroke-dashoffset:326.7256;transition:stroke-dashoffset .9s var(--ease)}
+.live-ring.tracking .ring-fill{filter:drop-shadow(0 0 5px rgba(79,70,229,.55))}
+.live-ring.on-break .ring-fill{stroke:url(#ringGradBreak)}
+.ring-center{position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;text-align:center;gap:1px}
+.ring-time{font-family:var(--font-mono);font-size:1.28rem;font-weight:700;color:var(--txt);letter-spacing:-.5px}
+.ring-caption{font-size:.6rem;font-weight:700;color:var(--subtle);text-transform:uppercase;letter-spacing:.7px}
+.ring-live-dot{position:absolute;top:6px;right:14px;width:8px;height:8px;border-radius:50%;
+  background:var(--border)}
+.live-ring.tracking .ring-live-dot{background:var(--ok);box-shadow:0 0 8px var(--ok);animation:blink 1.4s infinite}
+.live-ring.on-break .ring-live-dot{background:var(--warn);box-shadow:0 0 8px var(--warn)}
+
+.break-chip{display:flex;align-items:center;gap:.4rem;font-size:.74rem;color:var(--muted);font-weight:600}
+.break-chip span{font-family:var(--font-mono);color:var(--warn);font-weight:700}
+.break-chip i{color:var(--warn)}
+
+.sync-row{display:flex;align-items:center;gap:.4rem;font-size:.7rem;color:var(--muted);
+  padding:.42rem .68rem;background:#f8fafc;border-radius:var(--r-xs);border:1px solid var(--border);width:100%}
+.sdot{width:7px;height:7px;border-radius:50%;background:var(--acc);flex-shrink:0;
+  animation:blink 1.5s infinite}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+.sess-body .btn{width:100%}
+.start-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;
+  border-radius:99px;font-size:.7rem;font-weight:600;
+  background:#ecfdf5;color:#065f46;transition:.2s}
+.start-pill.idle{background:#f1f5f9;color:var(--muted)}
+.submit-btn{width:100%;padding:.88rem;font-size:.88rem;border-radius:var(--r-sm);
+  background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;
+  box-shadow:0 6px 18px var(--acc-glow);font-weight:700;transition:all .18s var(--ease);border:none;
+  display:flex;align-items:center;justify-content:center;gap:7px}
+.submit-btn:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px);
+  box-shadow:0 8px 24px var(--acc-glow)}
+.submit-btn:disabled{opacity:.55}
+
+/* ══ BREAK OVERLAY ════════════════════════════════════════ */
+#break-overlay{position:fixed;inset:0;z-index:10000;
+  background:rgba(11,15,31,.97);backdrop-filter:blur(16px);
+  display:flex;align-items:center;justify-content:center;
+  padding:1rem}
+.break-card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);
+  border-radius:24px;padding:2.3rem 1.8rem;text-align:center;
+  width:100%;max-width:320px;color:#fff;
+  animation:auth-in .35s var(--ease) both}
+.pulse-ring{width:78px;height:78px;border-radius:50%;margin:0 auto 1.4rem;
+  background:rgba(245,158,11,.12);border:2.5px solid var(--warn);
+  display:flex;align-items:center;justify-content:center;
+  animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(245,158,11,.35)}50%{box-shadow:0 0 0 14px rgba(245,158,11,0)}}
+
+/* ══ CONFIG TABLE ═════════════════════════════════════════ */
+.cfg-in{border:1px solid transparent;background:transparent;border-radius:var(--r-xs);
+  padding:3px 6px;font-size:.76rem;color:var(--txt);width:100%;outline:none;transition:.12s}
+.cfg-in:hover,.cfg-in:focus{border-color:var(--border);background:#fff}
+.cfg-sel{border:1px solid transparent;background:transparent;border-radius:var(--r-xs);
+  padding:3px 5px;font-size:.74rem;color:var(--txt);outline:none;cursor:pointer;transition:.12s}
+.cfg-sel:hover,.cfg-sel:focus{border-color:var(--border);background:#fff}
+
+
+.dep-dot{margin-left:auto;font-size:.5rem;cursor:pointer;color:var(--acc);padding:5px}
+.dep-dot.free{color:var(--subtle)}
+.fc-pill input:disabled+label{opacity:.4;pointer-events:none}
+
+#page-form .card{transition:background .5s var(--ease),box-shadow .5s var(--ease)}
+#page-form.live .card{background:linear-gradient(160deg,#f5f3ff,#ecfeff);box-shadow:0 0 0 2px rgba(79,70,229,.15),var(--shadow)}
+#page-form.live.brk .card{background:linear-gradient(160deg,#fffbeb,#fff7ed);box-shadow:0 0 0 2px rgba(245,158,11,.25),var(--shadow)}
+
+/* ══ MISC ══════════════════════════════════════════════════ */
+.spin{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.divider{height:1px;background:var(--border);margin:.75rem 0}
+.empty-state{text-align:center;padding:2.6rem 1rem;color:var(--muted)}
+.empty-state i{font-size:2.2rem;opacity:.25;display:block;margin-bottom:.6rem}
+.info-row{display:flex;justify-content:space-between;align-items:center;
+  padding:.5rem 0;border-bottom:1px solid #f1f5f9;font-size:.8rem}
+.info-row:last-child{border-bottom:none}
+.info-row .ik{font-size:.72rem;font-weight:600;color:var(--muted)}
+.info-row .iv{font-weight:600;color:var(--txt)}
+
+/* ══ RESPONSIVE ═══════════════════════════════════════════ */
+@media(max-width:767px){
+  .sidebar{position:fixed;top:0;left:0;bottom:0;transform:translateX(-100%);z-index:400}
+  .sidebar.mob-open{transform:none;box-shadow:var(--shadow-lg)}
+  #mob-nav{display:flex}
+  .mob-menu-btn{display:flex;align-items:center;justify-content:center}
+  #app-shell{padding-bottom:56px}
+  .page-wrap{padding:1rem;padding-bottom:4.5rem}
+  .stats-grid{grid-template-columns:repeat(2,1fr)}
+  .topbar{padding:.6rem 1rem}
+  .topbar-title{font-size:.9rem}
+}
+/* Overlay for mobile sidebar */
+#sb-overlay{display:none;position:fixed;inset:0;background:rgba(10,12,24,.55);z-index:399;
+  backdrop-filter:blur(2px)}
+@media(max-width:767px){#sb-overlay.on{display:block}}
+
+.form-disable-overlay{position:absolute;inset:0;z-index:50;
+  background:rgba(255,255,255,.8);display:none;
+  align-items:center;justify-content:center;border-radius:var(--r)}
+.form-disable-overlay .spin-box{display:flex;flex-direction:column;align-items:center;gap:.5rem;
+  color:var(--acc);font-weight:700;font-size:.85rem}
+.form-disable-overlay i{font-size:1.8rem}
+
+
+.cell-dirty{background:#fff7d6!important;border-color:var(--warn)!important;
+  box-shadow:0 0 0 2px rgba(245,158,11,.15)!important}
+
+</style>
+</head>
+<body>
+
+<div id="toast-root"></div>
+<div id="sb-overlay" onclick="closeMobSidebar()"></div>
+
+<!-- ╔════════════════════ AUTH ═══════════════════╗ -->
+<div id="auth-wrap">
+  <div class="auth-shell">
+    <div class="auth-visual">
+      <div class="av-badge"><i class="bi bi-lightning-charge-fill"></i></div>
+      <h1>Capture work,<br>live.</h1>
+      <p>Real-time form entry, session tracking, and dependent-field logic — built for teams that move fast.</p>
+      <ul class="av-points">
+        <li><i class="bi bi-check-circle-fill"></i> Live work &amp; break timers</li>
+        <li><i class="bi bi-check-circle-fill"></i> Smart dependent fields</li>
+        <li><i class="bi bi-check-circle-fill"></i> Instant admin approvals</li>
+      </ul>
+      <div class="av-foot"><span class="lv"></span> Live sync active</div>
+    </div>
+  <div class="auth-card">
+    <div class="auth-logo"><i class="bi bi-lightning-charge-fill"></i></div>
+    <h2>Workflow Hub</h2>
+    <p class="auth-sub" id="auth-sub">Sign in to your workspace</p>
+
+    <div id="v-login">
+      <div class="fgroup">
+        <label>Email</label>
+        <input id="a-email" class="finput" type="email" placeholder="you@company.com" autocomplete="username"
+          onkeydown="if(event.key==='Enter')doLogin()">
+        <div class="field-err hidden" id="a-email-err"></div>
+      </div>
+      <div class="fgroup">
+        <label>Role</label>
+        <select id="a-role" class="finput">
+          <option value="user">👤 User</option>
+          <option value="manager">📊 Manager</option>
+          <option value="admin">🛡️ Admin</option>
+        </select>
+      </div>
+      <div class="fgroup">
+        <label>Password</label>
+        <div class="pw-wrap">
+          <input id="a-pass" class="finput" type="password" placeholder="••••••••" autocomplete="current-password"
+            onkeydown="if(event.key==='Enter')doLogin()">
+          <button type="button" class="pw-toggle" onclick="togglePw('a-pass',this)" tabindex="-1" aria-label="Show password">
+            <i class="bi bi-eye"></i></button>
+        </div>
+        <div class="field-err hidden" id="a-pass-err"></div>
+        <div style="text-align:right;margin-top:.4rem">
+          <a href="javascript:void(0)" style="font-size:.72rem;font-weight:600" onclick="gotoForgot()">Forgot password?</a>
+        </div>
+      </div>
+      <button id="login-btn" class="btn btn-primary btn-block" style="margin-top:.25rem" onclick="doLogin()">
+        <i class="bi bi-box-arrow-in-right"></i> Sign In
+      </button>
+      <div class="auth-divider" style="margin-top:.9rem">or</div>
+      <button class="btn btn-ghost btn-block" onclick="gotoSignup()">Create an account →</button>
+    </div>
+
+    <div id="v-signup" class="hidden">
+      <div class="fgroup">
+        <label>Full Name</label>
+        <input id="s-name" class="finput" placeholder="Your full name" autocomplete="name">
+        <div class="field-err hidden" id="s-name-err"></div>
+      </div>
+      <div class="fgroup">
+        <label>Email</label>
+        <input id="s-email" class="finput" type="email" placeholder="you@company.com" autocomplete="username">
+        <div class="field-err hidden" id="s-email-err"></div>
+      </div>
+      <div class="fgroup">
+        <label>Role</label>
+        <select id="s-role" class="finput">
+          <option value="user">👤 User</option>
+          <option value="manager">📊 Manager</option>
+          <option value="admin">🛡️ Admin</option>
+        </select>
+      </div>
+      <div class="fgroup">
+        <label>Password</label>
+        <div class="pw-wrap">
+          <input id="s-pass" class="finput" type="password" placeholder="At least 6 characters" autocomplete="new-password">
+          <button type="button" class="pw-toggle" onclick="togglePw('s-pass',this)" tabindex="-1" aria-label="Show password">
+            <i class="bi bi-eye"></i></button>
+        </div>
+        <div class="field-err hidden" id="s-pass-err"></div>
+      </div>
+      <button id="signup-btn" class="btn btn-primary btn-block" style="margin-top:.25rem" onclick="doSignup()">
+        <i class="bi bi-person-plus"></i> Create Account
+      </button>
+      <div class="auth-divider" style="margin-top:.9rem">or</div>
+      <button class="btn btn-ghost btn-block" onclick="gotoLogin()">← Back to Sign In</button>
+    </div>
+
+    <div id="v-forgot" class="hidden">
+      <p style="font-size:.78rem;color:var(--muted);margin-bottom:1rem;line-height:1.5">
+        Enter the email and role for the account you want to reset. If it matches an
+        approved account, we'll email a reset link.</p>
+      <div class="fgroup">
+        <label>Email</label>
+        <input id="f-email" class="finput" type="email" placeholder="you@company.com" autocomplete="username"
+          onkeydown="if(event.key==='Enter')doForgot()">
+        <div class="field-err hidden" id="f-email-err"></div>
+      </div>
+      <div class="fgroup">
+        <label>Role</label>
+        <select id="f-role" class="finput">
+          <option value="user">👤 User</option>
+          <option value="manager">📊 Manager</option>
+          <option value="admin">🛡️ Admin</option>
+        </select>
+      </div>
+      <button id="forgot-btn" class="btn btn-primary btn-block" style="margin-top:.25rem" onclick="doForgot()">
+        <i class="bi bi-send-fill"></i> Send Reset Link
+      </button>
+      <div class="auth-divider" style="margin-top:.9rem">or</div>
+      <button class="btn btn-ghost btn-block" onclick="gotoLogin()">← Back to Sign In</button>
+    </div>
+
+    <div id="v-reset" class="hidden">
+      <p style="font-size:.78rem;color:var(--muted);margin-bottom:1rem;line-height:1.5" id="reset-sub">
+        Choose a new password.</p>
+      <div class="fgroup">
+        <label>New Password</label>
+        <div class="pw-wrap">
+          <input id="r-pass" class="finput" type="password" placeholder="At least 6 characters" autocomplete="new-password"
+            onkeydown="if(event.key==='Enter')doResetPassword()">
+          <button type="button" class="pw-toggle" onclick="togglePw('r-pass',this)" tabindex="-1" aria-label="Show password">
+            <i class="bi bi-eye"></i></button>
+        </div>
+        <div class="field-err hidden" id="r-pass-err"></div>
+      </div>
+      <div class="fgroup">
+        <label>Confirm Password</label>
+        <div class="pw-wrap">
+          <input id="r-pass2" class="finput" type="password" placeholder="Re-enter password" autocomplete="new-password"
+            onkeydown="if(event.key==='Enter')doResetPassword()">
+          <button type="button" class="pw-toggle" onclick="togglePw('r-pass2',this)" tabindex="-1" aria-label="Show password">
+            <i class="bi bi-eye"></i></button>
+        </div>
+        <div class="field-err hidden" id="r-pass2-err"></div>
+      </div>
+      <button id="reset-btn" class="btn btn-primary btn-block" style="margin-top:.25rem" onclick="doResetPassword()">
+        <i class="bi bi-check-circle-fill"></i> Reset Password
+      </button>
+    </div>
+  </div>
+  </div>
+</div>
+
+<!-- ╔═══════════════════ APP SHELL ══════════════════╗ -->
+<div id="app-shell" class="hidden">
+
+  <!-- Sidebar -->
+  <div class="sidebar" id="sidebar">
+    <div class="sb-head">
+      <div class="sb-logo"><i class="bi bi-lightning-charge-fill"></i></div>
+      <div class="sb-brand">RAI-WorkflowHub<small id="sb-role-lbl">Loading…</small></div>
+    </div>
+    <div class="sb-nav" id="sb-nav"></div>
+    <div class="sb-foot">
+      <div class="user-chip" onclick="logout()" title="Click to logout">
+        <div class="ava" id="sb-ava">U</div>
+        <div style="overflow:hidden;flex:1">
+          <div class="ava-name" id="sb-name">User</div>
+          <div class="ava-role" id="sb-role">role</div>
+        </div>
+        <i class="bi bi-box-arrow-right" style="color:rgba(255,255,255,.25);font-size:.8rem;flex-shrink:0"></i>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="topbar">
+      <button class="mob-menu-btn" onclick="toggleMobSidebar()"><i class="bi bi-list"></i></button>
+      <div class="topbar-title" id="topbar-title">Dashboard</div>
+      <div class="topbar-right" id="topbar-right"></div>
+    </div>
+    <div class="page-wrap" id="page-root"></div>
+  </div>
+
+  <!-- Mobile bottom nav -->
+  <nav id="mob-nav"></nav>
+</div>
+
+<!-- Break overlay -->
+<div id="break-overlay" class="hidden">
+  <div class="break-card">
+    <div class="pulse-ring">
+  <div style="display:flex;flex-direction:column;align-items:center;justify-content:center">
+    <i class="bi bi-pause-fill" style="font-size:1.3rem;color:var(--warn)"></i>
+    <span id="break-timer-disp" style="font-family:var(--font-mono);font-size:.82rem;font-weight:700;color:#fff;margin-top:2px">00:00:00</span>
+  </div>
+</div>
+    <h2 style="font-size:1.5rem;font-weight:800;margin-bottom:.4rem">On Break</h2>
+    <p style="color:rgba(255,255,255,.45);font-size:.82rem;margin-bottom:1.25rem">
+      Select a reason then tap Resume.</p>
+    <select id="break-type" class="fi" style="background:#1e293b;color:#fff;border-color:rgba(255,255,255,.15);margin-bottom:1.1rem"></select>
+    <button class="btn btn-success btn-block" style="padding:.8rem;font-size:.88rem" onclick="stopBreak()">
+      <i class="bi bi-play-fill"></i> Resume Work
+    </button>
+  </div>
+</div>
+
+<!-- ════════════════════ SCRIPT ════════════════════ -->
+<script>
+/* ── helpers ──────────────────────────────── */
+const $ = id => document.getElementById(id);
+// const gs = google.script.run;
+
+
+const API = 'https://script.google.com/macros/s/AKfycbweL5GNHW6ztCYUjEyvfv49DfXmKH2WMJrIKk3e_dzRJbSK3nW-cmN8q9kghq8-mstb/exec';
+function shim(ok, fail) {
+  return new Proxy({}, { get(_, name) {
+    if (name === 'withSuccessHandler') return f => shim(f, fail);
+    if (name === 'withFailureHandler') return f => shim(ok, f);
+    return (...args) => {
+      let token = '';
+      try { token = JSON.parse(localStorage.getItem('wfhub_user')).token; } catch (e) {}
+      fetch(API, { method: 'POST', credentials: 'omit', body: JSON.stringify({ fn: name, args, token }) })
+        .then(r => r.json())
+        .then(d => {
+          if (d.error === 'SESSION_EXPIRED') { localStorage.removeItem('wfhub_user'); location.reload(); }
+          if (d.error) throw new Error(d.error);
+          return d.ok;
+        })
+        .then(ok || (() => {}), fail || console.error);
+    };
+  } });
+}
+const gs = shim();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+const RESET_TOKEN = new URLSearchParams(location.search).get('token') || "";
+// const RESET_TOKEN = <?!= JSON.stringify(resetToken || "") ?>;
+
+/* HTML-escape any dynamic/user-supplied text before it goes into innerHTML.
+   Fixes a stored-XSS gap where names/emails/config labels could inject markup. */
+function esc(v) {
+  return String(v ?? "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+  }[c]));
+}
+
+
+function fmtDT(d) {
+  d = d || new Date();
+  const pad = n => String(n).padStart(2, "0");
+  return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}, `
+       + `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+function fmtSmartDT(v){if(!v)return "—";const n=Number(v),d=!isNaN(n)&&n>0?new Date(n*1000):new Date(v);return isNaN(d)?String(v):fmtDT(d);}
+function fmtHMS(s){s=Math.floor(Number(s)||0);const p=n=>String(n).padStart(2,"0");return `${p(Math.floor(s/3600))}:${p(Math.floor(s%3600/60))}:${p(s%60)}`;}
+// function fmtBreakDetails(j){if(!j)return "—";try{const a=JSON.parse(j);return a.length?a.map(b=>`${esc(b.type)}: ${fmtHMS(b.duration)}`).join(", "):"—";}catch(e){return "—";}}
+
+
+function stringifyBreakLogs(arr) {
+  if (!arr || !arr.length) return "";
+  return "[" + arr.map(function(o){
+    return '{"type":"' + o.type + '"__"duration":' + (Number(o.duration) || 0) + '}';
+  }).join(" // ") + "]";
+}
+
+function fmtBreakDetails(j) {
+  if (!j) return "-";
+  var s = String(j).slice(1, -1).trim();
+  if (!s) return "-";
+  return s.split(" // ").map(function(p){
+    var m = p.split('"__"duration":');
+    var type = m[0].slice(9, -1);
+    var dur = parseInt(m[1], 10) || 0;
+    return esc(type) + ": " + fmtHMS(dur);
+  }).join(", ") || "-";
+}
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function runGS(ok, fail) {
+  return gs.withSuccessHandler(ok).withFailureHandler(e => {
+    toast(e?.message || "Something went wrong.", "error");
+    resetBusy();
+    if (typeof fail === "function") fail(e);
+  });
+}
+
+function toast(msg, type = "info", dur = 3500) {
+  const icons = { success:"bi-check-circle-fill", error:"bi-x-circle-fill", info:"bi-info-circle-fill" };
+  const el = document.createElement("div");
+  el.className = "toast " + type;
+  el.innerHTML = `<i class="bi ${icons[type]}"></i><span>${esc(msg)}</span>`;
+  $("toast-root").appendChild(el);
+  requestAnimationFrame(() => el.classList.add("in"));
+  setTimeout(() => { el.classList.remove("in"); setTimeout(() => el.remove(), 350); }, dur);
+}
+
+function resetBusy() {
+  ["login-btn","signup-btn","forgot-btn","reset-btn"].forEach(id => {
+    const b = $(id); if (!b) return;
+    b.disabled = false; if (b.dataset.orig) b.innerHTML = b.dataset.orig;
+  });
+  const sb = $("sub-btn");
+  if (sb) { sb.disabled = false; sb.innerHTML = `<i class="bi bi-send-fill"></i> Complete Submission`; }
+}
+
+/* ── auth field-level validation helpers ─── */
+function setFieldErr(inputId, errId, msg) {
+  const inp = $(inputId), e = $(errId);
+  if (inp) inp.classList.add("err");
+  if (e) { e.innerText = msg; e.classList.remove("hidden"); }
+}
+function clearFieldErr(inputId, errId) {
+  const inp = $(inputId), e = $(errId);
+  if (inp) inp.classList.remove("err");
+  if (e) { e.classList.add("hidden"); e.innerText = ""; }
+}
+function togglePw(id, btn) {
+  const inp = $(id);
+  const showing = inp.type === "text";
+  inp.type = showing ? "password" : "text";
+  btn.innerHTML = showing ? `<i class="bi bi-eye"></i>` : `<i class="bi bi-eye-slash"></i>`;
+}
+
+/* ── state ────────────────────────────────── */
+// const ST = {
+//   user:null, config:[], formId:null,
+//   workSec:0, breakSec:0, isTracking:false, onBreak:false,
+//   breakLogs:[], formOpenedAt:0, startTime:null
+// };
+const ST = {
+  user:null, config:[], formId:null,
+  workSec:0, breakSec:0, isTracking:false, onBreak:false,
+  breakLogs:[], formOpenedAt:0, startTime:null,
+  segKind:null, segStart:null   // NEW: tracks the currently-open segment
+};
+/* ── single-tab guard ─────────────────────── */
+const bc = new BroadcastChannel("wfhub_tab");
+bc.onmessage = e => {
+  if (e.data === "ping") bc.postMessage("alive");
+  if (e.data === "alive") {
+    document.body.innerHTML =
+      `<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:sans-serif;background:#0b0f1f;color:#fff;text-align:center;padding:2rem">
+        <div><div style="font-size:3rem;margin-bottom:1rem">⚠️</div>
+        <h2 style="margin-bottom:.5rem">Session Active</h2>
+        <p style="color:#94a3b8">This app is open in another tab.<br>Close this tab or the other one.</p></div></div>`;
+  }
+};
+bc.postMessage("ping");
+
+/* ── boot ─────────────────────────────────── */
+window.onload = () => {
+  if (RESET_TOKEN) { openResetView(RESET_TOKEN); return; }
+  try { ST.user = JSON.parse(localStorage.getItem("wfhub_user") || "null"); } catch(e) {}
+  if (!ST.user) return;
+  bootRole(ST.user);
+};
+
+function bootRole(user) {
+  $("auth-wrap").classList.add("hidden");
+  $("app-shell").classList.remove("hidden");
+  $("sb-ava").innerText  = (user.name || "U")[0].toUpperCase();
+  $("sb-name").innerText = user.name;
+  $("sb-role").innerText = user.role;
+
+  // NEW: always refresh businessDate live, don't trust the stale cached login value
+  runGS(d => {
+    ST.user.businessDate = d;
+    localStorage.setItem("wfhub_user", JSON.stringify(ST.user));
+  }).getBizDate();
+
+  // $("sb-role-lbl").innerText = user.role.charAt(0).toUpperCase() + user.role.slice(1) + " Portal(Motional)"; // add project name 5
+  $("sb-role-lbl").innerText = user.role.charAt(0).toUpperCase() + user.role.slice(1) + " Portal";
+runGS(v => {
+  const txt = [v.project, v.workflow].filter(Boolean).join(" · ");
+  if (txt) $("sb-role-lbl").innerText += " · " + txt;
+}).getProjectWorkflow();
+  ({ admin: loadAdmin, manager: loadManager }[user.role] || loadUser)(user);
+
+
+  runGS(opts => { $("break-type").innerHTML = opts.map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join(""); }).getBreakOptions();
+}
+
+/* ── auth ─────────────────────────────────── */
+const gotoLogin  = () => {
+  ["v-signup","v-forgot","v-reset"].forEach(id => $(id).classList.add("hidden"));
+  $("v-login").classList.remove("hidden"); $("auth-sub").innerText="Sign in to your workspace";
+};
+const gotoSignup = () => {
+  ["v-login","v-forgot","v-reset"].forEach(id => $(id).classList.add("hidden"));
+  $("v-signup").classList.remove("hidden"); $("auth-sub").innerText="Create your account";
+};
+const gotoForgot = () => {
+  ["v-login","v-signup","v-reset"].forEach(id => $(id).classList.add("hidden"));
+  $("v-forgot").classList.remove("hidden"); $("auth-sub").innerText="Reset your password";
+};
+
+function doLogin() {
+  clearFieldErr("a-email","a-email-err");
+  clearFieldErr("a-pass","a-pass-err");
+
+  const email = $("a-email").value.trim(), pass = $("a-pass").value, role = $("a-role").value;
+  let ok = true;
+  if (!email) { setFieldErr("a-email","a-email-err","Email is required."); ok = false; }
+  else if (!EMAIL_RE.test(email)) { setFieldErr("a-email","a-email-err","Enter a valid email address."); ok = false; }
+  if (!pass) { setFieldErr("a-pass","a-pass-err","Password is required."); ok = false; }
+  if (!ok) return;
+
+  const btn = $("login-btn");
+  btn.dataset.orig = btn.innerHTML;
+  btn.disabled = true; btn.innerHTML = `<i class="bi bi-arrow-repeat spin"></i> Signing in…`;
+  runGS(res => {
+    btn.disabled = false; btn.innerHTML = btn.dataset.orig;
+    if (!res.success) return toast(res.msg, "error");
+    ST.user = res;
+    localStorage.setItem("wfhub_user", JSON.stringify(res));
+    bootRole(res);
+  }).login(email, pass, role);
+}
+
+function doSignup() {
+  clearFieldErr("s-name","s-name-err");
+  clearFieldErr("s-email","s-email-err");
+  clearFieldErr("s-pass","s-pass-err");
+
+  const name = $("s-name").value.trim(), email = $("s-email").value.trim(),
+        role = $("s-role").value, pass = $("s-pass").value;
+  let ok = true;
+  if (!name) { setFieldErr("s-name","s-name-err","Full name is required."); ok = false; }
+  if (!email) { setFieldErr("s-email","s-email-err","Email is required."); ok = false; }
+  else if (!EMAIL_RE.test(email)) { setFieldErr("s-email","s-email-err","Enter a valid email address."); ok = false; }
+  if (!pass) { setFieldErr("s-pass","s-pass-err","Password is required."); ok = false; }
+  else if (pass.length < 6) { setFieldErr("s-pass","s-pass-err","Use at least 6 characters."); ok = false; }
+  if (!ok) return;
+
+  const btn = $("signup-btn");
+  btn.dataset.orig = btn.innerHTML;
+  btn.disabled = true; btn.innerHTML = `<i class="bi bi-arrow-repeat spin"></i> Creating…`;
+  runGS(msg => {
+    btn.disabled = false; btn.innerHTML = btn.dataset.orig;
+    toast(msg, "success"); gotoLogin();
+  }).signup({ name, email, role, password: pass });
+}
+
+/* ── forgot password ──────────────────────── */
+function doForgot() {
+  clearFieldErr("f-email","f-email-err");
+  const email = $("f-email").value.trim(), role = $("f-role").value;
+  let ok = true;
+  if (!email) { setFieldErr("f-email","f-email-err","Email is required."); ok = false; }
+  else if (!EMAIL_RE.test(email)) { setFieldErr("f-email","f-email-err","Enter a valid email address."); ok = false; }
+  if (!ok) return;
+
+  const btn = $("forgot-btn");
+  btn.dataset.orig = btn.innerHTML;
+  btn.disabled = true; btn.innerHTML = `<i class="bi bi-arrow-repeat spin"></i> Sending…`;
+  runGS(msg => {
+    btn.disabled = false; btn.innerHTML = btn.dataset.orig;
+    toast(msg, "success"); gotoLogin();
+  }).requestPasswordReset(email, role);
+}
+
+/* ── reset password (via emailed link) ────── */
+let RESET_CTX = null;
+function openResetView(token) {
+  ["v-login","v-signup","v-forgot"].forEach(id => $(id).classList.add("hidden"));
+  $("v-reset").classList.remove("hidden");
+  $("auth-sub").innerText = "Reset your password";
+  $("reset-sub").innerText = "Verifying your reset link…";
+  const btn = $("reset-btn"); btn.disabled = true;
+  runGS(ctx => {
+    RESET_CTX = { token, ...ctx };
+    $("reset-sub").innerHTML = `Set a new password for <strong>${esc(ctx.email)}</strong> (${esc(ctx.role)}).`;
+    btn.disabled = false;
+  }, () => {
+    $("reset-sub").innerText = "This reset link is invalid or has expired. Please request a new one from the sign-in screen.";
+  }).verifyResetToken(token);
+}
+function doResetPassword() {
+  clearFieldErr("r-pass","r-pass-err");
+  clearFieldErr("r-pass2","r-pass2-err");
+  if (!RESET_CTX) return toast("This reset link isn't valid yet — please wait a moment and try again.", "error");
+
+  const p1 = $("r-pass").value, p2 = $("r-pass2").value;
+  let ok = true;
+  if (!p1 || p1.length < 6) { setFieldErr("r-pass","r-pass-err","Use at least 6 characters."); ok = false; }
+  if (p2 !== p1) { setFieldErr("r-pass2","r-pass2-err","Passwords don't match."); ok = false; }
+  if (!ok) return;
+
+  const btn = $("reset-btn");
+  btn.dataset.orig = btn.innerHTML;
+  btn.disabled = true; btn.innerHTML = `<i class="bi bi-arrow-repeat spin"></i> Saving…`;
+  runGS(msg => {
+    btn.disabled = false; btn.innerHTML = btn.dataset.orig;
+    toast(msg, "success");
+    // strip the token from the URL and drop into a clean login screen
+    window.history.replaceState({}, "", window.location.pathname);
+    RESET_CTX = null;
+    gotoLogin();
+  }).resetPasswordWithToken(RESET_CTX.token, p1);
+}
+
+// function logout() {
+//   localStorage.removeItem("wfhub_user");
+//   runGS(url => window.open(url, "_top")).getScriptUrl();
+// }
+
+function logout() {
+  gs.withSuccessHandler(done).withFailureHandler(done).apiLogout();
+  function done() { localStorage.removeItem("wfhub_user"); location.reload(); }
+}
+
+
+
+
+/* ── mobile sidebar ───────────────────────── */
+function toggleMobSidebar() {
+  $("sidebar").classList.toggle("mob-open");
+  $("sb-overlay").classList.toggle("on");
+}
+function closeMobSidebar() {
+  $("sidebar").classList.remove("mob-open");
+  $("sb-overlay").classList.remove("on");
+}
+
+/* ── sidebar builder ──────────────────────── */
+function buildSidebar(items) {
+  const nav = $("sb-nav"); nav.innerHTML = "";
+
+  const sec = document.createElement("div");
+  sec.className = "sb-sect"; sec.innerText = "Navigation";
+  nav.appendChild(sec);
+
+  items.forEach(it => {
+    const d = document.createElement("div");
+    d.className = "nav-item"; d.id = "nav-" + it.id;
+    d.innerHTML = `<span class="nav-ic"><i class="bi ${it.icon}"></i></span><span class="nav-label">${esc(it.label)}</span>
+      ${it.badge ? `<span class="nav-badge" id="nb-${it.id}">${esc(it.badge)}</span>` : ""}`;
+    d.onclick = () => { renderPage(it.id); closeMobSidebar(); };
+    nav.appendChild(d);
+  });
+
+  const sep = document.createElement("div"); sep.className = "sb-sep"; nav.appendChild(sep);
+  const out = document.createElement("div");
+  out.className = "nav-item"; out.style.color = "rgba(239,68,68,.7)";
+  out.innerHTML = `<span class="nav-ic"><i class="bi bi-box-arrow-left"></i></span><span class="nav-label">Logout</span>`;
+  out.onclick = logout; nav.appendChild(out);
+
+  // mobile bottom nav
+  buildMobNav(items);
+}
+
+function buildMobNav(items) {
+  const mn = $("mob-nav"); mn.innerHTML = "";
+  items.slice(0, 5).forEach(it => {
+    const d = document.createElement("div");
+    d.className = "mob-nav-item"; d.id = "mnav-" + it.id;
+    d.innerHTML = `<i class="bi ${it.icon}"></i>${esc(it.label)}
+      ${it.badge ? `<span class="mnb" id="mnb-${it.id}">${esc(it.badge)}</span>` : ""}`;
+    d.onclick = () => renderPage(it.id);
+    mn.appendChild(d);
+  });
+}
+
+function setActive(id) {
+  document.querySelectorAll(".nav-item").forEach(e => e.classList.remove("active"));
+  document.querySelectorAll(".mob-nav-item").forEach(e => e.classList.remove("active"));
+  const si = $("nav-" + id); if (si) si.classList.add("active");
+  const mi = $("mnav-" + id); if (mi) mi.classList.add("active");
+  const titles = {
+    form:"Entry Form", history:"My History", profile:"Profile",
+    dashboard:"Dashboard", config:"Form Config", approvals:"Approvals",
+    users:"All Users", data:"Data Records", mgr_profile:"Profile",cc:"CC Emails",options:"Manage Options",sessions:"Open Sessions", auditlog:"Audit Log"
+  };
+  $("topbar-title").innerText = titles[id] || id;
+}
+
+function renderAdminSheet() {
+  $("page-root").innerHTML = `<div class="card"><div class="card-hd"><h3><i class="bi bi-link-45deg"></i>User Sheet Link</h3></div>
+    <div class="card-body">
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap"><input id="usl-input" class="fi" style="flex:1;min-width:220px" placeholder="Paste sheet URL…">
+      <button class="btn btn-primary btn-sm" onclick="saveUserSheetLink()">Save</button></div>
+      <div id="usl-display" style="margin-top:.75rem"></div>
+    </div></div>`;
+  loadUserSheetLink();
+}
+
+function renderAdminCC() {
+  $("page-root").innerHTML = `<div class="card"><div class="card-hd"><h3>CC Emails</h3></div>
+    <div class="card-body"><div class="tag-wrap" id="cc-tags"></div>
+    <div style="display:flex;gap:.5rem"><input id="cc-input" class="fi" placeholder="Add email…" onkeydown="if(event.key==='Enter')addCC()">
+    <button class="btn btn-primary btn-sm" onclick="addCC()">Add</button></div>
+    <button class="btn btn-success btn-sm" style="margin-top:1rem" onclick="saveCC()">Save</button></div></div>`;
+  runGS(l=>{window._cc=l;renderCCTags();}).getAdminNotifyEmails();
+}
+function renderCCTags(){$("cc-tags").innerHTML=(window._cc||[]).map(e=>`<span class="tag-chip">${esc(e)}<span class="tx" onclick="removeCC('${e.replace(/'/g,"\\'")}')"><i class="bi bi-x"></i></span></span>`).join("");}
+function addCC(){const v=$("cc-input").value.trim();if(!v||!EMAIL_RE.test(v))return toast("Invalid email","error");if(!window._cc.includes(v))window._cc.push(v);$("cc-input").value="";renderCCTags();}
+function removeCC(e){window._cc=window._cc.filter(x=>x!==e);renderCCTags();}
+function saveCC(){runGS(l=>{window._cc=l;renderCCTags();toast("Saved","success");}).saveAdminNotifyEmails(window._cc);}
+
+const PERSISTENT_PAGES = ["page-form","page-history","page-profile","page-data"];
+function renderPage(tab) {
+  setActive(tab);
+  const pages = {
+    form: renderUserForm, history: renderHistory, profile: renderProfile,
+    dashboard: renderAdminDash, config: renderAdminConfig,
+    pw: renderAdminPW, //add project name 4
+    sheet: renderAdminSheet,
+    cc: renderAdminCC,
+    approvals: renderAdminApprovals, users: renderAdminUsers,
+    mgr_approvals: renderManagerApprovals,   // ← this line must exist
+    options: renderManagerOptions,
+    breakopts: renderBreakOptions,
+    auditlog: renderManagerAuditLog,
+    sessions: renderAdminSessions, //DynamicFormClosed 6
+    data: renderManagerData, mgr_profile: renderProfile
+    
+  };
+// tab id -> matching persistent div id (profile is shared by "profile" and "mgr_profile")
+  const curId = tab === "mgr_profile" ? "page-profile" : "page-" + tab;
+
+  // detach OTHER persistent pages so their live state survives (timers/drafts),
+  // then wipe whatever's left in page-root — this clears stray full-replace
+  // content (approvals, config, etc.) that has no wrapper id of its own.
+  const kept = PERSISTENT_PAGES.filter(id => id !== curId).map(id => $(id)).filter(Boolean);
+  kept.forEach(el => el.remove());
+  [...$("page-root").children].forEach(el => { if (el.id !== curId) el.remove(); });
+
+  (pages[tab] || (() => $("page-root").innerHTML = `<div class="empty-state"><i class="bi bi-question-circle"></i>Page not found</div>`))();
+
+  kept.forEach(el => { el.style.display = "none"; $("page-root").appendChild(el); });
+}
+
+
+
+function renderBreakOptions() {
+  $("page-root").innerHTML = `<div class="card"><div class="card-hd"><h3><i class="bi bi-cup-hot-fill"></i>Break Options</h3></div>
+    <div class="card-body">
+      <div class="tag-wrap" id="bo-tags"></div>
+      <div style="display:flex;gap:.5rem">
+        <input id="bo-input" class="fi" placeholder="Add break type…" onkeydown="if(event.key==='Enter')addBO()">
+        <button class="btn btn-outline btn-sm" onclick="addBO()">Add</button>
+      </div>
+      <button class="btn btn-primary btn-sm" style="margin-top:1rem" onclick="saveBO()"><i class="bi bi-floppy-fill"></i> Save</button>
+    </div></div>`;
+  runGS(l => { window._bo = l; renderBOTags(); }).getBreakOptions();
+}
+function renderBOTags(){$("bo-tags").innerHTML=(window._bo||[]).map(o=>`<span class="tag-chip">${esc(o)}<span class="tx" onclick="removeBO('${o.replace(/'/g,"\\'")}')"><i class="bi bi-x"></i></span></span>`).join("");}
+function addBO(){const v=$("bo-input").value.trim();if(!v)return;if(!window._bo.includes(v))window._bo.push(v);$("bo-input").value="";renderBOTags();}
+function removeBO(o){window._bo=window._bo.filter(x=>x!==o);renderBOTags();}
+function saveBO(){runGS(l=>{window._bo=l;renderBOTags();toast("Saved.","success");}).saveBreakOptions(window._bo);}
+
+
+
+function setTopbarRight(html) { $("topbar-right").innerHTML = html; }
+
+function sheetIconHtml() {
+  return `<a href="#" target="_blank" class="btn btn-outline btn-sm btn-icon usl-icon hidden" title="Open User Sheet"><i class="bi bi-file-earmark-spreadsheet"></i></a>`;
+}
+function applyUserSheetLink(url) {
+  document.querySelectorAll(".usl-icon").forEach(el => { el.href = url || "#"; el.classList.toggle("hidden", !url); });
+  const d = $("usl-display");
+  if (d) d.innerHTML = url ? `<a href="${esc(url)}" target="_blank" class="btn btn-outline btn-sm"><i class="bi bi-file-earmark-spreadsheet"></i>&nbsp;${esc(url)}</a>` : `<span style="color:var(--muted);font-size:.78rem">No link saved yet.</span>`;
+  const inp = $("usl-input"); if (inp && url) inp.value = url;
+}
+function loadUserSheetLink() { runGS(applyUserSheetLink).getUserSheetUrl(); }
+function saveUserSheetLink() {
+  const url = ($("usl-input").value || "").trim();
+  if (!url) return toast("Enter a URL first.", "error");
+  runGS(saved => { toast("Link saved.", "success"); applyUserSheetLink(saved); }).saveUserSheetUrl(url);
+}
+
+/* ══════════════════════════════════════════════════════
+   USER
+   ══════════════════════════════════════════════════════ 
+     <span id="tb-work" style="font-family:var(--font-mono);font-size:.78rem;font-weight:700;color:var(--acc)"><i class="bi bi-clock-history"></i> 00:00:00</span>
+  <span id="tb-break" style="font-family:var(--font-mono);font-size:.78rem;font-weight:700;color:var(--warn)"><i class="bi bi-cup-hot-fill"></i> 00:00:00</span>
+   */
+function loadUser(user) {
+  buildSidebar([
+    { id:"form",    icon:"bi-pencil-square",  label:"Entry Form"  },
+    { id:"history", icon:"bi-clock-history",  label:"My History"  },
+    { id:"profile", icon:"bi-person-circle",  label:"Profile"     }
+  ]);
+  setTopbarRight(`
+  <span id="start-pill" class="start-pill idle"><i class="bi bi-record-circle"></i>&nbsp;Not started</span>` + sheetIconHtml());
+  loadUserSheetLink();
+  initNewForm();
+  runGS(cfg => {
+    ST.config = cfg;
+    renderPage("form");
+    setInterval(tick, 1000);
+    setInterval(() => autoSync(false), 120000); // 2 minutes
+
+    setInterval(() => {
+      if (!ST.isTracking || SUBMITTING) return;
+      const id = ST.formId;
+      gs.withSuccessHandler(r => r === "CLOSED" && id === ST.formId && handleForceClosed()).checkSessionStatus(id);
+    }, 30000);
+
+
+
+    resendPending();   
+  }).getFormConfig();
+}
+
+// function initNewForm() {
+//   ST.startTime = null; ST.formOpenedAt = Date.now();
+//   ST.workSec = 0; ST.breakSec = 0; ST.isTracking = false; ST.breakLogs = [];
+//   ST.formId = ST.user.email.split("@")[0] + "_" + Date.now();
+// }
+
+function initNewForm() {
+  ST.startTime = null; ST.formOpenedAt = Date.now();
+  ST.workSec = 0; ST.breakSec = 0; ST.isTracking = false; ST.breakLogs = [];
+  ST.onBreak = false; ST.segKind = null; ST.segStart = null;
+  ST.formId = ST.user.email.split("@")[0] + "_" + Date.now();
+}
+
+function toggleFormBusy(on) {
+  const ov = $("form-overlay");
+  if (ov) ov.style.display = on ? "flex" : "none";
+}
+/* ── user form render ─────────────────────── */
+function renderUserForm() {
+    // Already created → just show it
+  if ($("page-form")) {
+    $("page-form").style.display = "";
+    if ($("page-history")) $("page-history").style.display = "none";
+    if ($("page-profile")) $("page-profile").style.display = "none";
+    return;
+  }
+
+  $("page-root").insertAdjacentHTML("beforeend", `
+    <div id="page-form">
+    <div class="form-layout">
+      <!-- LEFT: form card -->
+      <div>
+        <div class="card" style="position:relative">
+  <div class="card-hd">
+            <h3><i class="bi bi-pencil-square"></i>Data Entry Form</h3>
+            <span style="font-size:.72rem;color:var(--muted)">Fields marked
+              <span style="color:var(--err);font-weight:700">*</span> are required</span>
+          </div>
+
+<div class="form-disable-overlay" id="form-overlay">
+  <div class="spin-box"><i class="bi bi-arrow-repeat spin"></i>Submitting…</div>
+</div>
+
+
+          <div class="card-body">
+            <form id="dyn-form" autocomplete="off"></form>
+          </div>
+        </div>
+      </div>
+      <!-- RIGHT: session panel -->
+      <div class="form-panel">
+        <div class="sess-card">
+          <div class="sess-top">
+            <div class="sess-top-label">Session ID</div>
+            <div class="sess-top-id" id="sid-disp">—</div>
+          </div>
+          <div class="sess-body">
+            <div class="live-ring" id="live-ring">
+              <svg class="ring-svg" viewBox="0 0 116 116">
+                <defs>
+                  <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#4f46e5"/><stop offset="100%" stop-color="#06b6d4"/>
+                  </linearGradient>
+                  <linearGradient id="ringGradBreak" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#f97316"/>
+                  </linearGradient>
+                </defs>
+                <circle class="ring-track" cx="58" cy="58" r="52"></circle>
+                <circle class="ring-fill" id="ring-fill" cx="58" cy="58" r="52"></circle>
+              </svg>
+              <span class="ring-live-dot"></span>
+              <div class="ring-center">
+                <div class="ring-time" id="pg-tw">0s</div>
+                <div class="ring-caption">Work Time</div>
+              </div>
+            </div>
+            <div class="break-chip"><i class="bi bi-cup-hot-fill"></i> On break: <span id="pg-tb">0s</span></div>
+            <div class="sync-row"><span class="sdot" id="sdot" style="background:var(--border);animation:none"></span>
+            <span id="sync-lbl">Draft: Never</span></div>
+  
+              <div class="break-chip"><i class="bi bi-hourglass-split"></i> Time left to Auto logout: <span id="pg-lapse">09:00:00</span></div>
+            <button class="btn btn-warn btn-block btn-sm" onclick="startBreak()">
+              <i class="bi bi-pause-fill"></i> Take Break
+            </button>
+            <div style="text-align:center;padding:1rem 0;font-weight:700"><span style="color:var(--muted)">-----</span><span style="color:var(--err);display:inline-block;animation:pulse 2s ease-in-out infinite">iMerit</span><span style="color:var(--muted)">-----</span></div>
+          </div>
+        </div>
+        <button id="sub-btn" class="submit-btn" onclick="finalSubmit()">
+          <i class="bi bi-send-fill"></i> Complete Submission
+        </button>
+        </div>
+      </div>
+    </div>
+  `);
+  $("sid-disp").innerText = ST.formId;
+  buildDynForm("dyn-form");
+  updateTimers();
+}
+function hasVal(v){ return v!==undefined && v!==null && v!==""; }
+function defVal(v){ return hasVal(v) ? v : ""; }
+// function defVal(v){ return (v!==undefined&&v!==null&&v!=="") ? v : ""; }
+/* ── dynamic form builder ─────────────────── */
+// function buildDynForm(targetId) {
+//   const form = $(targetId); if (!form) return;
+//   form.innerHTML = "";
+//   ST.config.forEach(f => {
+//     const wrap = document.createElement("div");
+//     wrap.id = "wrap_" + f.key; wrap.className = "ff";
+//     const opts = (f.options || "").split(",").map(o => o.trim()).filter(Boolean);
+//     const align = (f.Alignment || "V").toUpperCase();
+//     const hClass = (align === "H" || (align === "A" && ["radio","checkbox"].includes(f.type))) ? "" : "vertical";
+//     const req = f.required === "true";
+
+//     // let inner = `<label>${esc(f.label)}${req ? '<span class="req">*</span>' : ''}</label>`;
+//     let inner = `<label><span id="lbl_${esc(f.key)}">${esc(f.label)}</span>${req?'<span class="req">*</span>':''}</label>`;
+
+// if (f.type === "select") {
+//   inner += `<input name="${esc(f.key)}" class="fi" list="dl_${esc(f.key)}"
+//     value="${esc(f.Default||'')}" data-orig="${esc(f.options||'')}"
+//     placeholder="Type to search…" autocomplete="off">
+//     <datalist id="dl_${esc(f.key)}">${opts.map(o=>`<option value="${esc(o)}">`).join("")}</datalist>`;
+
+
+//     } else if (["radio","checkbox"].includes(f.type)) {
+//       inner += `<div class="fc-group ${hClass}">
+//         ${opts.map(o => `<div class="fc-pill">
+//           <input type="${f.type}" name="${esc(f.key)}" id="fc_${esc(f.key)}_${esc(o.replace(/\s/g,'_'))}" value="${esc(o)}" ${o===f.Default?"checked":""}>
+//           <label for="fc_${esc(f.key)}_${esc(o.replace(/\s/g,'_'))}">${esc(o)}</label>
+//         </div>`).join("")}
+//       </div>`;
+
+//     } else if (["multi-select","multi-input"].includes(f.type)) {
+//       inner += `<div>
+//         <div class="tag-wrap" id="tags_${f.key}"></div>
+//         <div class="multi-row">
+//           ${f.type==="multi-input"?`<input type="number" id="mnum_${f.key}" class="fi fi-num" placeholder="Qty">`:""}
+//           <div class="fi-select-wrap" style="flex:1">
+//             <select class="fi" onchange="addTag('${f.key}',this${f.type==='multi-input'?`,$('mnum_${f.key}')`:""});this.value=''">
+//               <option value="">Add option…</option>
+//               ${opts.map(o=>`<option>${esc(o)}</option>`).join("")}
+//             </select>
+//           </div>
+//         </div>
+//         <input type="hidden" name="${esc(f.key)}" id="hidden_${f.key}" value="${esc(f.Default||'')}">
+//       </div>`;
+
+//     } else if (f.type === "date") {
+//       inner += `<input type="date" name="${esc(f.key)}" class="fi"
+//         value="${esc(f.Default||'')}" ${f.min?`min="${esc(f.min)}"`:""}${f.max?` max="${esc(f.max)}"`:""}>`;
+
+//     } else {
+//       inner += `<input type="${f.type}" name="${esc(f.key)}" class="fi"
+//     value="${esc(defVal(f.Default))}"
+//     placeholder="Enter ${esc(String(f.label||"").toLowerCase())}…"
+//     ${hasVal(f.min)?`min="${esc(f.min)}"`:""}${hasVal(f.max)?` max="${esc(f.max)}"`:""}>`;
+//     }
+
+//     wrap.innerHTML = inner;
+//     form.appendChild(wrap);
+//     wrap.querySelectorAll("input,select").forEach(el => el.addEventListener("input", startTracking));
+
+//     // render default tags
+//     if (f.Default && ["multi-select","multi-input"].includes(f.type)) {
+//       f.Default.split("__").filter(Boolean).forEach(v => renderTag(f.key, v));
+//     }
+//   });
+//   applyLogic();
+// }
+
+
+function depApply(w) {
+  const ins = [...w.querySelectorAll(".fc-group input")];
+  const lock = !w.dataset.free && ins.some(i => i.checked) && w.dataset.touched;
+  ins.forEach(i => i.disabled = !!lock && !i.checked);
+}
+document.addEventListener("click", e => {
+  const d = e.target.closest(".dep-dot"); if (!d) return;
+  const w = d.closest(".ff");
+  w.dataset.free = w.dataset.free ? "" : "1";
+  d.classList.toggle("free", !!w.dataset.free);
+  d.title = w.dataset.free ? "All enabled. Click for exclusive mode" : "Exclusive mode. Click to enable all";
+  depApply(w);
+});
+document.addEventListener("change", e => {
+  const w = e.target.closest(".ff[data-dep]");
+  if (!w || !e.target.matches(".fc-group input")) return;
+  w.dataset.touched = "1"; w.dataset.free = "";
+  const d = w.querySelector(".dep-dot");
+  d.classList.remove("free"); d.title = "Exclusive mode. Click to enable all";
+  depApply(w);
+});
+
+
+
+
+
+
+
+
+
+
+const ALIGN_RESERVED = ["V","H","A",""];
+
+function buildFieldWrap(f) {
+  const wrap = document.createElement("div");
+  wrap.id = "wrap_" + f.key; wrap.className = "ff";
+  const opts = (f.options || "").split(",").map(o => o.trim()).filter(Boolean);
+  const align = (f.Alignment || "V").toUpperCase();
+  const hClass = (align === "H" || (align === "A" && ["radio","checkbox"].includes(f.type))) ? "" : "vertical";
+  const req = f.required === "true";
+
+  let inner = `<label><span id="lbl_${esc(f.key)}">${esc(f.label)}</span>${req?'<span class="req">*</span>':''}</label>`;
+
+  if (f.type === "select") {
+    inner += `<input name="${esc(f.key)}" class="fi" list="dl_${esc(f.key)}"
+      value="${esc(f.Default||'')}" data-orig="${esc(f.options||'')}"
+      placeholder="Type to search…" autocomplete="off">
+      <datalist id="dl_${esc(f.key)}">${opts.map(o=>`<option value="${esc(o)}">`).join("")}</datalist>`;
+  } else if (["radio","checkbox"].includes(f.type)) {
+    inner += `<div class="fc-group ${hClass}">
+      ${opts.map(o => `<div class="fc-pill">
+        <input type="${f.type}" name="${esc(f.key)}" id="fc_${esc(f.key)}_${esc(o.replace(/\s/g,'_'))}" value="${esc(o)}" ${o===f.Default?"checked":""}>
+        <label for="fc_${esc(f.key)}_${esc(o.replace(/\s/g,'_'))}">${esc(o)}</label>
+      </div>`).join("")}
+    </div>`;
+  } else if (["multi-select","multi-input"].includes(f.type)) {
+    inner += `<div>
+      <div class="tag-wrap" id="tags_${f.key}"></div>
+      <div class="multi-row">
+        ${f.type==="multi-input"?`<input type="number" id="mnum_${f.key}" class="fi fi-num" placeholder="Qty">`:""}
+        <div class="fi-select-wrap" style="flex:1">
+          <select class="fi" onchange="addTag('${f.key}',this${f.type==='multi-input'?`,$('mnum_${f.key}')`:""});this.value=''">
+            <option value="">Add option…</option>
+            ${opts.map(o=>`<option>${esc(o)}</option>`).join("")}
+          </select>
+        </div>
+      </div>
+      <input type="hidden" name="${esc(f.key)}" id="hidden_${f.key}" value="${esc(f.Default||'')}">
+    </div>`;
+  } else if (f.type === "date") {
+    inner += `<input type="date" name="${esc(f.key)}" class="fi"
+      value="${esc(f.Default||'')}" ${f.min?`min="${esc(f.min)}"`:""}${f.max?` max="${esc(f.max)}"`:""}>`;
+  } else {
+    inner += `<input type="${f.type}" name="${esc(f.key)}" class="fi"
+  value="${esc(defVal(f.Default))}"
+  placeholder="Enter ${esc(String(f.label||"").toLowerCase())}…"
+  ${hasVal(f.min)?`min="${esc(f.min)}"`:""}${hasVal(f.max)?` max="${esc(f.max)}"`:""}>`;
+  }
+  wrap.innerHTML = inner;
+  if (String(f.dependency).trim().toUpperCase() === "TRUE" && ["radio","checkbox"].includes(f.type)) {
+    wrap.dataset.dep = "1";
+    wrap.querySelector("label").insertAdjacentHTML("beforeend",
+      `<i class="dep-dot bi bi-circle-fill" title="Exclusive mode. Click to enable all"></i>`);
+  }
+  wrap.querySelectorAll("input,select").forEach(el => el.addEventListener("input", startTracking));
+  return wrap;
+  // wrap.innerHTML = inner;
+  // wrap.querySelectorAll("input,select").forEach(el => el.addEventListener("input", startTracking));
+  // return wrap;
+}
+
+function buildDynForm(targetId) {
+  const form = $(targetId); if (!form) return;
+  form.innerHTML = "";
+  const renderedGroups = new Set();
+
+  ST.config.forEach(f => {
+    const rawAlign = String(f.Alignment || "").trim();
+    const isGroup = rawAlign && !ALIGN_RESERVED.includes(rawAlign.toUpperCase());
+
+    if (isGroup) {
+      if (renderedGroups.has(rawAlign)) return;
+      renderedGroups.add(rawAlign);
+      const row = document.createElement("div");
+      row.className = "ff-group-row";
+      row.id = "grp_" + rawAlign.replace(/\s/g, "_");
+      form.appendChild(row);
+      ST.config.filter(c => String(c.Alignment||"").trim() === rawAlign)
+        .forEach(gf => row.appendChild(buildFieldWrap(gf)));
+    } else {
+      form.appendChild(buildFieldWrap(f));
+    }
+  });
+
+  ST.config.forEach(f => {
+    if (f.Default && ["multi-select","multi-input"].includes(f.type)) {
+      f.Default.split("__").filter(Boolean).forEach(v => renderTag(f.key, v));
+    }
+  });
+
+  applyLogic();
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* ── tags ─────────────────────────────────── */
+function addTag(key, sel, numEl) {
+  if (!sel.value) return;
+  const val = numEl ? `${sel.value}=${numEl.value}` : sel.value;
+  if (!val || val.endsWith("=")) return;
+  const hid = $("hidden_" + key);
+  const cur = hid.value ? hid.value.split("__") : [];
+  if (!cur.includes(val)) { cur.push(val); hid.value = cur.join("__"); renderTag(key, val); 
+   if (numEl) numEl.value = "";
+  }
+  startTracking();
+}
+function renderTag(key, val) {
+  const c = $("tags_" + key); if (!c) return;
+  const s = document.createElement("span"); s.className = "tag-chip";
+  s.innerHTML = `${esc(val)}<span class="tx" onclick="removeTag('${key}','${val.replace(/'/g,"\\'")}',this)"><i class="bi bi-x"></i></span>`;
+  c.appendChild(s);
+}
+function removeTag(key, val, el) {
+  const hid = $("hidden_" + key);
+  hid.value = (hid.value || "").split("__").filter(v => v !== val).join("__");
+  el.parentElement.remove(); applyLogic();
+}
+
+
+function startTracking() {
+  if (!ST.startTime) {
+    // ST.startTime = new Date().toLocaleString();
+    // ST.startTime = fmtDT(); if want to change date format use it 1(Total 2 change)
+    ST.startTime = Math.floor(Date.now() / 1000);   // unix seconds
+    runGS(d => { ST.businessDate = d; }).getBizDate();   // NEW: capture correct date once, at entry start
+    ST.isTracking = true;
+    ST.segKind = "work";        // NEW
+    ST.segStart = Date.now();   // NEW
+   const sp = $("start-pill");
+    if (sp) { sp.className="start-pill"; sp.innerHTML=`<i class="bi bi-record-circle"></i>&nbsp;${esc(fmtDT(new Date(ST.startTime * 1000)))}`; }
+    const lb = $("logout-btn-hd");
+    if (lb) { lb.disabled = true; lb.style.opacity = ".4"; lb.style.pointerEvents = "none"; }
+    const sd = $("sdot");
+    if (sd) { sd.style.background="var(--acc)"; sd.style.animation="blink 1.5s infinite"; }
+  }
+  applyLogic();
+}
+
+
+
+/* ── validation rules (Config column: validation) ─────────
+   Chain with "&" for AND. Supported syntax:
+     >5  <5  >=5  <=5  =5  !=5            numeric literal compare
+     length>=5  length<=20  length=10     string length vs literal
+     starts:BC  ends:BC  contains:BC      text pattern (case-insensitive)
+     length>=otherKey[:length]            length vs another field's length
+     [ownKey]>=otherKey                   value vs another field's value
+   Returns "" if valid, else a message using field LABELS.
+*/
+const OPW = {">":"greater than","<":"less than",">=":"at least","<=":"at most","=":"equal to","!=":"not equal to"};
+const CMP = {">":(a,b)=>a>b,"<":(a,b)=>a<b,">=":(a,b)=>a>=b,"<=":(a,b)=>a<=b,"=":(a,b)=>a===b,"!=":(a,b)=>a!==b};
+function labelFor(k){ const f=(ST.config||[]).find(c=>c.key===k); return f?(f.label||k):k; }
+
+const VALID_RULES = [
+  // length vs field (cross) or literal
+  [/^length\s*(>=|<=|>|<|=|!=)\s*([A-Za-z0-9_]+)(?::length)?$/i, (m,val,allVals)=>{
+    const key=m[2], lit=/^\d+$/.test(key);
+    const t = lit ? +key : String(allVals[key] ?? "").length;
+    return CMP[m[1]](val.length, t)
+      ? "" : `Length must be ${OPW[m[1]]} ${lit?key:labelFor(key)+" length ("+t+")"} characters`.replace("characters characters","characters");
+  }],
+  [/^starts?:(.+)$/i,   (m,val)=> val.toLowerCase().startsWith(m[1].trim().toLowerCase()) ? "" : `Must start with "${m[1].trim()}"`],
+  [/^ends?:(.+)$/i,     (m,val)=> val.toLowerCase().endsWith(m[1].trim().toLowerCase())   ? "" : `Must end with "${m[1].trim()}"`],
+  [/^contains?:(.+)$/i, (m,val)=> val.toLowerCase().includes(m[1].trim().toLowerCase())   ? "" : `Must contain "${m[1].trim()}"`],
+  // op vs literal OR field (with optional leading own-key, ignored)
+  [/^(?:[A-Za-z_]\w*)?\s*(>=|<=|>|<|=|!=)\s*(-?\d+\.?\d*|[A-Za-z_]\w*)$/, (m,val,allVals)=>{
+    const isNum = /^-?\d+\.?\d*$/.test(m[2]);
+    if (isNum) {
+      const n=parseFloat(val); if(isNaN(n)) return "Must be a number";
+      return CMP[m[1]](n,+m[2]) ? "" : `Must be ${OPW[m[1]]} ${m[2]}`;
+    }
+    if (allVals[m[2]] === undefined) return "";
+    const other=allVals[m[2]], n=parseFloat(val), t=parseFloat(other);
+    const ok = (!isNaN(n)&&!isNaN(t)) ? CMP[m[1]](n,t) : CMP[m[1]](val,String(other));
+    return ok ? "" : `Must be ${OPW[m[1]]} ${labelFor(m[2])} (${other})`;
+  }]
+];
+
+function validateField(rule, val, allVals) {
+  if (!rule) return "";
+  val = String(val ?? ""); allVals = allVals || {};
+  for (const r of rule.split("&").map(s=>s.trim()).filter(Boolean)) {
+    for (const [re, fn] of VALID_RULES) {
+      const m = r.match(re);
+      if (m) { const err = fn(m, val, allVals); if (err) return err; break; }
+    }
+  }
+  return "";
+}
+
+function checkValidation(rule, val, allVals) { return validateField(rule, val, allVals) === ""; }
+
+
+
+
+function applyLogic() {
+  const form = $("dyn-form") || $("prev-form");
+  if (!form) return;
+  const fd = new FormData(form);
+
+  ST.config.forEach(f => {
+    const wrap = $("wrap_" + f.key); if (!wrap) return;
+
+
+if (f.hide_condition) {
+  let hide = false;
+
+  for (let rule of f.hide_condition.split("|")) {
+    rule = rule.trim();
+    const i = rule.lastIndexOf(":");
+    if (i < 1) continue;
+
+    const condPart = rule.slice(0, i);
+    const flag = rule.slice(i + 1).trim().toUpperCase() === "TRUE";
+
+    // ALL "&"-separated condition groups must match (AND)
+    const allMatch = condPart.split("&").every(c => {
+      const eq = c.indexOf("=");
+      if (eq < 1) return false;
+      const k = c.substring(0, eq).trim();
+      // ANY of the ","-separated values may match (OR)
+      const vals = c.substring(eq + 1).split(",").map(v => v.trim());
+      return vals.includes(fd.get(k));
+    });
+
+    if (allMatch === flag) {
+      hide = true;
+      break;
+    }
+  }
+
+  wrap.classList.toggle("hidden", hide);
+}
+  
+if (f.dynamic_values) {
+  let nv = null;
+  for (let rule of f.dynamic_values.split("|")) {
+    rule = rule.trim();
+    const ci = rule.lastIndexOf(":");
+    if (ci < 1) continue;
+
+    const condPart   = rule.substring(0, ci);
+    const resultPart = rule.substring(ci + 1).trim();
+
+    // ALL "&"-separated condition groups must match (AND)
+    const allMatch = condPart.split("&").every(c => {
+      const eq = c.indexOf("=");
+      if (eq < 1) return false;
+      const k = c.substring(0, eq).trim();
+      // ANY of the ","-separated values may match (OR)
+      const vals = c.substring(eq + 1).split(",").map(v => v.trim());
+      return vals.includes(fd.get(k));
+    });
+
+    if (allMatch) { nv = resultPart; break; }
+  }
+  if (f.type === "select") {
+  const el = wrap.querySelector("input[list]");
+  if (el) updateDatalist(el, nv || el.dataset.orig || f.options || "");
+} else if (["multi-select","multi-input"].includes(f.type)) {
+  const el = wrap.querySelector("select");
+  if (el) updateOpts(el, nv || el.getAttribute("data-orig") || f.options || "", f.type);
+
+  } else if (["radio","checkbox"].includes(f.type)) {
+    const cont = wrap.querySelector(".fc-group");
+    if (cont) updateMulti(cont, f, nv || cont.dataset.orig || f.options || "");
+  } else {
+    const inp = wrap.querySelector("input:not([type=hidden])");
+    if (inp && document.activeElement !== inp) {
+      const manual = inp.dataset.manual === "true";
+      if (nv !== null && nv !== inp.dataset.last) {
+        inp.value = nv; inp.dataset.last = nv; inp.dataset.manual = "false";
+      } else if (nv === null && !manual) { inp.value = f.Default || ""; }
+    }
+  }
+}
+
+
+
+
+
+
+
+if (f.dynamic_label) {
+  let nl = null;
+  for (let rule of f.dynamic_label.split("|")) {
+    const ci = rule.lastIndexOf(":"); if (ci < 1) continue;
+    const cond = rule.slice(0, ci), txt = rule.slice(ci + 1).trim();
+    const match = cond.split("&").every(c => {
+      const eq = c.indexOf("="); if (eq < 1) return false;
+      const k = c.slice(0, eq).trim();
+      return c.slice(eq + 1).split(",").map(v => v.trim()).includes(fd.get(k));
+    });
+    if (match) { nl = txt; break; }
+  }
+  const el = wrap.querySelector("span[id^='lbl_']");
+  if (el) el.innerText = nl !== null ? nl : f.label;
+}
+
+// true / false → same as before
+// key1=OP&key2=R:TRUE → required only when both match
+// , = OR within a rule, | = separate rules (first match wins)
+
+
+const req = String(f.required||"").trim();
+let reqNow = req.toLowerCase()==="true";
+if (req && !/^(true|false)$/i.test(req)) {
+  for (const rule of req.split("|")) {
+    const i = rule.lastIndexOf(":"); if (i<1) continue;
+    const ok = rule.slice(0,i).split("&").every(c=>{
+      const eq=c.indexOf("="); if(eq<1) return false;
+      return c.slice(eq+1).split(",").map(v=>v.trim()).includes(fd.get(c.slice(0,eq).trim()));
+    });
+    if (ok) { reqNow = rule.slice(i+1).trim().toUpperCase()==="TRUE"; break; }
+  }
+}
+wrap.dataset.reqNow = reqNow;
+const star = wrap.querySelector(".req");
+if (reqNow && !star) wrap.querySelector("label")?.insertAdjacentHTML("beforeend",'<span class="req">*</span>');
+else if (!reqNow && star) star.remove();
+
+
+
+
+
+
+
+
+  });
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) updateTimers();
+});
+document.addEventListener("input", e => { if (e.target.tagName === "INPUT") e.target.dataset.manual = "true"; });
+
+document.addEventListener("focusin", e => {
+  if (!e.target.matches("input[list]")) return;
+  const el = e.target, v = el.value;
+  if (!v) return;
+  el.value = "";
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+  requestAnimationFrame(() => el.value = v);
+});
+
+function updateOpts(el, str, type) {
+  const cur = el.value, opts = str.split(",").map(o => o.trim()).filter(Boolean);
+  el.innerHTML = `<option value="">${type.includes("multi") ? "Add option…" : "— Choose an option —"}</option>`
+    + opts.map(o => `<option>${esc(o)}</option>`).join("");
+  if (opts.includes(cur)) el.value = cur;
+}
+
+function updateDatalist(el, str) {
+  const opts = str.split(",").map(o=>o.trim()).filter(Boolean);
+  const dl = document.getElementById(el.getAttribute("list"));
+  if (dl) dl.innerHTML = opts.map(o=>`<option value="${esc(o)}">`).join("");
+}
+
+
+function updateMulti(cont, f, str) {
+  const cur = [...cont.querySelectorAll("input:checked")].map(i => i.value);
+  const opts = str.split(",").map(o => o.trim()).filter(Boolean);
+  const existing = [...cont.querySelectorAll("input")].map(i => i.value);
+  if (JSON.stringify(opts) === JSON.stringify(existing)) return;
+  const hCls = cont.classList.contains("vertical") ? "vertical" : "";
+  cont.className = "fc-group " + hCls; cont.dataset.orig = str;
+  cont.innerHTML = opts.map(o => `<div class="fc-pill">
+    <input type="${f.type}" name="${esc(f.key)}" id="fc_${esc(f.key)}_${esc(o.replace(/\s/g,'_'))}" value="${esc(o)}" ${cur.includes(o)?"checked":""}>
+    <label for="fc_${esc(f.key)}_${esc(o.replace(/\s/g,'_'))}">${esc(o)}</label>
+  </div>`).join("");
+  cont.querySelectorAll("input").forEach(i => i.addEventListener("input", startTracking));
+}
+
+/* ── timers ───────────────────────────────── */
+const SESSION_TIMEOUT_SEC = 32400; // 8 hours
+
+function tick() {
+  updateTimers();
+  if (Date.now() - ST.formOpenedAt >= 28800000) finalSubmit();
+  if (ST.startTime && (Date.now()/1000 - ST.startTime) >= SESSION_TIMEOUT_SEC) {
+   document.body.innerHTML=`<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:sans-serif;background:#0b0f1f;color:#fff;text-align:center"><div>⏰<h2>Session Expired</h2><p style="color:#94a3b8">Please sign in again.</p></div></div>`;
+  setTimeout(logout,2000);
+  return;
+  }
+}
+
+function fmtSec(s) {
+  if (s < 60) return s + "s";
+  const m = Math.floor(s / 60), sc = s % 60;
+  return m < 60 ? `${m}m ${sc}s` : `${Math.floor(m/60)}h ${m%60}m`;
+}
+// const RING_C = 2 * Math.PI * 52;
+const RING_C = 2 * Math.PI * 52;
+
+function liveElapsedSec() {
+  return ST.segStart ? Math.max(0, Math.floor((Date.now() - ST.segStart) / 1000)) : 0;
+}
+function currentWorkSec()  { return ST.workSec  + (ST.segKind === "work"  ? liveElapsedSec() : 0); }
+function currentBreakSec() { return ST.breakSec + (ST.segKind === "break" ? liveElapsedSec() : 0); }
+
+function updateTimers() {
+  const tw = $("pg-tw"), tb = $("pg-tb");
+  const workS = currentWorkSec(), breakS = currentBreakSec();
+  if (tw) tw.innerText = fmtSec(workS);
+  if (tb) tb.innerText = fmtSec(breakS);
+
+const lp = $("pg-lapse");
+  if (lp) lp.innerText = ST.startTime
+    ? fmtHMS(Math.max(0, SESSION_TIMEOUT_SEC - (Date.now()/1000 - ST.startTime)))
+    : fmtHMS(SESSION_TIMEOUT_SEC);
+
+  const tbW = $("tb-work"), tbB = $("tb-break");
+  if (tbW) tbW.innerHTML = `<i class="bi bi-clock-history"></i> ${fmtHMS(workS)}`;
+  if (tbB) tbB.innerHTML = `<i class="bi bi-cup-hot-fill"></i> ${fmtHMS(breakS)}`;
+
+  const bt = $("break-timer-disp");
+  if (bt) bt.innerText = fmtHMS(breakS);
+  const pf = $("page-form"); if (pf) { pf.classList.toggle("live", ST.isTracking); pf.classList.toggle("brk", ST.onBreak); }
+  const ring = $("live-ring"), fill = $("ring-fill");
+  if (ring && fill) {
+    ring.classList.toggle("tracking", ST.isTracking && !ST.onBreak);
+    ring.classList.toggle("on-break", ST.onBreak);
+    const cycleSec = ST.onBreak ? breakS : workS;
+    const frac = (cycleSec % 60) / 60;
+    fill.style.strokeDashoffset = RING_C * (1 - frac);
+  }
+}
+
+
+/* ── break ────────────────────────────────── */
+
+const startBreak = () => {
+  if (ST.segKind === "work" && ST.segStart) {
+    ST.workSec += Math.floor((Date.now() - ST.segStart) / 1000);
+  }
+  ST.onBreak = true;
+  ST.segKind = "break";
+  ST.segStart = Date.now();
+  $("break-overlay").classList.remove("hidden");
+  snapRing();
+};
+
+const stopBreak = () => {
+  const elapsed = (ST.segKind === "break" && ST.segStart)
+    ? Math.floor((Date.now() - ST.segStart) / 1000) : 0;
+  ST.breakSec += elapsed;
+  ST.breakLogs.push({ type: $("break-type").value, duration: elapsed });
+  ST.onBreak = false;
+  ST.segKind = ST.isTracking ? "work" : null;
+  ST.segStart = ST.isTracking ? Date.now() : null;
+  $("break-overlay").classList.add("hidden");
+  snapRing();
+};
+
+/* ── get form data ────────────────────────── */
+// function getFormData(silent = false) {
+//   const out = {}; let valid = true;
+//   document.querySelectorAll(".fi.err").forEach(e => e.classList.remove("err"));
+//   document.querySelectorAll(".fi-err").forEach(e => e.remove());
+
+//   ST.config.forEach(f => {
+//     const wrap = $("wrap_" + f.key);
+//     if (!wrap) return;                          // field not rendered at all
+//     const isHidden = wrap.classList.contains("hidden");
+
+//     if (isHidden) {
+//       // Hidden fields don't reliably reflect their Default in the DOM — options may
+//       // have been swapped by dynamic_values, checkboxes unchecked, etc. Store the
+//       // configured Default directly rather than reading whatever the input currently holds.
+//       out[f.key] = f.Default || "";
+//       return;                                    // no required validation while hidden
+//     }
+
+//     const el = $("hidden_" + f.key) || document.getElementsByName(f.key)[0];
+//     out[f.key] = (f.type === "checkbox" || f.type === "radio")
+//   ? [...document.querySelectorAll(`input[name="${f.key}"]:checked`)].map(i => i.value).join("__")
+//   : (el?.value || "");
+
+//     if (!silent && String(f.required) === "true" && !String(out[f.key]).trim()) {
+//       valid = false;
+//       if (el) el.classList.add("err");
+//       const d = document.createElement("div"); d.className = "fi-err";
+//       d.innerText = "This field is required"; wrap.appendChild(d);
+//     }
+//   });
+//   if (!valid && !silent) {
+//     document.querySelector(".fi.err")?.scrollIntoView({ behavior:"smooth", block:"center" });
+//     toast("Please fill in all required fields.", "error");
+//     return null;
+//   }
+//   return out;
+// }
+
+function getFormData(silent = false) {
+  const out = {}; let valid = true;
+  document.querySelectorAll(".fi.err").forEach(e => e.classList.remove("err"));
+  document.querySelectorAll(".fi-err").forEach(e => e.remove());
+
+  // Pass 1: collect raw values (needed so cross-field rules can see every field)
+  const els = {};
+  ST.config.forEach(f => {
+    const wrap = $("wrap_" + f.key);
+    if (!wrap) return;                          // field not rendered at all
+    const isHidden = wrap.classList.contains("hidden");
+
+    if (isHidden) {
+      // Hidden fields don't reliably reflect their Default in the DOM — options may
+      // have been swapped by dynamic_values, checkboxes unchecked, etc. Store the
+      // configured Default directly rather than reading whatever the input currently holds.
+      out[f.key] = f.Default || "";
+      return;                                    // no required/validation while hidden
+    }
+
+    const el = $("hidden_" + f.key) || document.getElementsByName(f.key)[0];
+    els[f.key] = { el, wrap };
+    out[f.key] = (f.type === "checkbox" || f.type === "radio")
+      ? [...document.querySelectorAll(`input[name="${f.key}"]:checked`)].map(i => i.value).join("__")
+      : (el?.value || "");
+  });
+
+  // Pass 2: validate now that `out` is fully populated (so cross-field refs work)
+  if (!silent) {
+    ST.config.forEach(f => {
+      const info = els[f.key]; if (!info) return;
+      const { el, wrap } = info;
+
+      // if (String(f.required) === "true" && !String(out[f.key]).trim()) {
+              if (wrap.dataset.reqNow === "true" && !String(out[f.key]).trim()) {
+        valid = false;
+        if (el) el.classList.add("err");
+        const d = document.createElement("div"); d.className = "fi-err";
+        d.innerText = "This field is required"; wrap.appendChild(d);
+        return;
+      }
+    //  if (f.validation && String(out[f.key]).trim()) {
+    //     const errMsg = validateField(f.validation, out[f.key], out);
+          if (f.type === "select" && String(out[f.key]).trim() &&
+          ![...document.querySelectorAll(`#dl_${f.key} option`)].some(o => o.value === out[f.key].trim())) {
+        valid = false;
+        if (el) el.classList.add("err");
+        const d = document.createElement("div"); d.className = "fi-err";
+        d.innerText = "Please choose a value from the list"; wrap.appendChild(d);
+        return;
+      }
+      if (f.validation && String(out[f.key]).trim()) {
+        const errMsg = validateField(f.validation, out[f.key], out);
+        if (errMsg) {
+          valid = false;
+          if (el) el.classList.add("err");
+          const d = document.createElement("div"); d.className = "fi-err";
+          d.innerText = errMsg; wrap.appendChild(d);
+        }
+      }
+    });
+  }
+
+  if (!valid && !silent) {
+    document.querySelector(".fi.err")?.scrollIntoView({ behavior:"smooth", block:"center" });
+    toast("Please fill in all required fields.", "error");
+    return null;
+  }
+  return out;
+}
+
+
+
+
+
+
+
+/* ── sync & submit ────────────────────────── */
+/* ── sync & submit ────────────────────────── */
+function setSyncLbl(txt, syncing = false) {
+  const sl = $("sync-lbl"), sd = $("sdot");
+  if (sl) sl.innerText = txt;
+  if (sd) {
+    sd.style.background = syncing ? "var(--acc)" : (txt.startsWith("Submitted") ? "var(--ok)" : "var(--muted)");
+    sd.style.animation  = syncing ? "blink 1.5s infinite" : "none";
+  }
+}
+
+const PENDING_KEY = "wfhub_pending_final";
+const SYNC_TIMEOUT_MS = 90000;
+let SUBMITTING = false;
+let DRAFT_BUSY = false;
+let syncChain = Promise.resolve();   // all syncs run strictly one after another
+
+function buildPayload(isFinal, formData) {
+  const now = Math.floor(Date.now() / 1000);
+  return {
+    unique_id: ST.formId,
+    custom_column10: ST.startTime || ST.user.businessDate,
+    email: ST.user.email,
+    work_duration: currentWorkSec(),
+    break_duration: currentBreakSec(),
+    break_details: stringifyBreakLogs(ST.breakLogs),
+    formData,
+    interaction_start: ST.startTime || (isFinal ? now : null),
+    isFinal,
+    ts: now
+  };
+}
+
+/* one server call with a timeout, so the spinner can never hang forever */
+function sendSync(payload) {
+  return new Promise((resolve, reject) => {
+    let done = false;
+    const timer = setTimeout(() => {
+      if (done) return; done = true; reject(new Error("timeout"));
+    }, SYNC_TIMEOUT_MS);
+        gs.withSuccessHandler(r => {
+        if (done) return; done = true; clearTimeout(timer);
+        if (r === "CLOSED") { clearPending(); handleForceClosed(); }
+        resolve(r);
+      })
+      .withFailureHandler(e => { if (done) return; done = true; clearTimeout(timer); reject(e); })
+      .syncFormData(payload);
+  });
+}
+
+/* queue: a draft can never overlap or land after the final submit */
+function enqueueSync(payload) {
+  const p = syncChain.then(() => sendSync(payload));
+  syncChain = p.catch(() => {});
+  return p;
+}
+
+async function submitWithRetry(payload, tries) {
+  let lastErr;
+  for (let i = 0; i < tries; i++) {
+    try { return await enqueueSync(payload); }
+    catch (e) {
+      lastErr = e;
+      await new Promise(r => setTimeout(r, 4000 * (i + 1)));
+    }
+  }
+  throw lastErr;
+}
+
+function savePending(p)  { try { localStorage.setItem(PENDING_KEY, JSON.stringify(p)); } catch (e) {} }
+function clearPending()  { try { localStorage.removeItem(PENDING_KEY); } catch (e) {} }
+
+/* draft autosave (called every 2 min by setInterval) */
+function autoSync() {
+  if (!ST.isTracking || SUBMITTING || DRAFT_BUSY) return;   // skip if anything is in flight
+  DRAFT_BUSY = true;
+  setSyncLbl("Syncing…", true);
+  enqueueSync(buildPayload(false, getFormData(true)))
+        .then(r => r !== "CLOSED" && setSyncLbl("Saved: " + new Date().toLocaleTimeString(), false))
+    .catch(() => setSyncLbl("Sync failed — will retry"))
+    .finally(() => { DRAFT_BUSY = false; });
+}
+
+function finalSubmit() {
+  if (SUBMITTING) return;
+  const data = getFormData(); if (!data) return;
+  SUBMITTING = true;
+
+  const payload = buildPayload(true, data);
+  savePending(payload);                       // backup on this device until server confirms
+
+  const sb = $("sub-btn");
+  toggleFormBusy(true);
+  if (sb) { sb.disabled = true; sb.innerHTML = `<i class="bi bi-arrow-repeat spin"></i> Saving…`; }
+
+  submitWithRetry(payload, 3)
+        .then(r => {
+      if (r === "CLOSED") return;
+      clearPending();
+      setSyncLbl("Submitted: " + new Date().toLocaleTimeString(), false);
+      toast("Form submitted successfully!", "success");
+      onFinalSubmitSuccess();                 // reset form ONLY after server confirmed
+    })
+    .catch(() => {
+      toast("Couldn't reach the server. Your entry is kept on this device and the form is untouched — click Submit again or it will retry automatically.", "error", 7000);
+    })
+    .finally(() => {
+      SUBMITTING = false;
+      toggleFormBusy(false);                  // spinner always stops
+      const b = $("sub-btn");
+      if (b) { b.disabled = false; b.innerHTML = `<i class="bi bi-send-fill"></i> Complete Submission`; }
+    });
+}
+
+/* after a refresh / reconnect, push any unsent submission */
+function resendPending() {
+  if (SUBMITTING) return;
+  let p = null;
+  try { p = JSON.parse(localStorage.getItem(PENDING_KEY) || "null"); } catch (e) {}
+  if (!p || !ST.user || p.email !== ST.user.email) return;
+  submitWithRetry(p, 3)
+    .then(() => { clearPending(); toast("Recovered an unsent submission.", "success"); })
+    .catch(() => {});
+}
+window.addEventListener("online", resendPending);
+
+function onFinalSubmitSuccess() {
+  initNewForm();
+  ST.config.forEach(f => {
+    if (String(f.persistent).toUpperCase() !== "TRUE") {
+      document.getElementsByName(f.key).forEach(i =>
+        i.type === "checkbox" || i.type === "radio"
+          ? i.checked = (i.value === f.Default) : i.value = f.Default || "");
+      const t = $("tags_" + f.key); if (t) t.innerHTML = "";
+      const h = $("hidden_" + f.key); if (h) h.value = f.Default || "";
+    }
+  });
+      document.querySelectorAll(".ff[data-dep]").forEach(w => { w.dataset.touched = ""; w.dataset.free = ""; w.querySelector(".dep-dot")?.classList.remove("free"); depApply(w); });
+  if ($("sid-disp")) $("sid-disp").innerText = ST.formId;
+  const sp = $("start-pill");
+  if (sp) { sp.className = "start-pill idle"; sp.innerHTML = `<i class="bi bi-record-circle"></i>&nbsp;Not started`; }
+  applyLogic();
+}
+
+/* runs if the server call fails — form/session state is left untouched
+   so nothing is lost, and the user is prompted to retry */
+function onFinalSubmitFailure() {
+  const sb = $("sub-btn");
+  if (sb) { sb.disabled = false; sb.innerHTML = `<i class="bi bi-send-fill"></i> Complete Submission`; }
+  if (confirm("Your submission failed to save. Your form data has not been lost — would you like to try submitting again?")) {
+    finalSubmit();
+  }
+}
+
+
+/* ── DynamicFormClosed 3 ──────────────────────────────── */
+
+function handleForceClosed() {
+  toggleFormBusy(false); $("break-overlay").classList.add("hidden");
+  const sb = $("sub-btn");
+  if (sb) { sb.disabled = false; sb.innerHTML = `<i class="bi bi-send-fill"></i> Complete Submission`; }
+  onFinalSubmitSuccess(); setSyncLbl("Closed by admin");
+  alert("This session was closed by an admin. Your form was reset.");
+}
+function pollSessionStatus() {
+  if (!ST.isTracking) return toast("No active session yet.", "info");
+  const ic = $("sess-ref-ic"), id = ST.formId;
+  const done = () => { if (ic) ic.className = "bi bi-arrow-clockwise"; };
+  if (ic) ic.className = "bi bi-arrow-clockwise spin";
+  gs.withSuccessHandler(r => {
+    done();
+    if (r === "CLOSED" && id === ST.formId) handleForceClosed();
+    else toast("Session is active.", "success");
+  }).withFailureHandler(() => { done(); toast("Check failed.", "error"); })
+  .checkSessionStatus(id);
+}
+
+/* ──────────────────────────────── */
+
+
+
+
+/* ── history ──────────────────────────────── */
+function visibleFormFields() {
+  return ST.config || [];
+}
+
+
+function renderHistory() {
+  if ($("page-form")) $("page-form").style.display = "none";
+  if ($("page-profile")) $("page-profile").style.display = "none";
+  if ($("page-history")) { $("page-history").style.display = ""; return; }
+  const extra = visibleFormFields();
+  $("page-root").insertAdjacentHTML("beforeend", `
+<div id="page-history"><div class="card">
+  <div class="card-hd" style="flex-wrap:wrap;gap:.6rem"><h3><i class="bi bi-clock-history"></i>My Submissions</h3>
+  <div id="hist-totals" style="display:flex;gap:.6rem;padding:.85rem 1.15rem;border-bottom:1px solid var(--border);flex-wrap:wrap"></div>
+    <span class="badge bg-gray" id="hist-count">Loading…</span>
+    <span class="badge bg-ok" id="hist-submitted">0 submitted</span>
+    <div style="position:relative">
+      <i class="bi bi-search" style="position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:.8rem;pointer-events:none"></i>
+      <input id="hist-search" class="fi" style="padding-left:2rem;max-width:190px;height:34px;font-size:.8rem" placeholder="Search…" oninput="searchHist()">
+    </div>
+    <button class="btn btn-outline btn-sm" onclick="toggleOptionSummary()"><i class="bi bi-bar-chart"></i> Option Summary</button>
+    <button class="btn btn-outline btn-sm btn-icon" onclick="refreshHistory()"><i class="bi bi-arrow-clockwise" id="hist-ref-ic"></i></button>
+  </div>
+  <div id="opt-summary" class="hidden" style="padding:.75rem 1.15rem;border-bottom:1px solid var(--border)"></div>
+  <div class="tbl-wrap"><table><thead><tr>
+    <th>Session ID</th><th>Business Date</th><th>Status</th>
+<th>Start Time</th><th>Updated Time</th><th>Submitted At</th>
+<th>Work Duration</th><th>Break Duration</th><th>Break Details</th>
+${extra.map(f => `<th>${esc(f.label||f.key)}</th>`).join("")}
+  </tr></thead><tbody id="hist-body">
+    <tr><td colspan="${5+extra.length}" style="text-align:center;padding:2rem;color:var(--muted)"><i class="bi bi-arrow-repeat spin"></i></td></tr>
+  </tbody></table></div></div></div>`);
+  runGS(rows => renderHistRows(rows, extra)).getUserHistory(ST.user.email);
+}
+
+function renderHistRows(rows, extra) {
+  window._histRows = rows; window._histExtra = extra;
+  updateHistCounts(rows);
+
+  let totW = 0, totB = 0, today = ST.user.businessDate;
+  rows.forEach(r => {
+    const st = r.fields && r.fields.start_time, n = Number(st);
+    const d = st ? new Date(n > 0 ? n * 1000 : st) : null;
+    if (!d || isNaN(d) || d.toISOString().slice(0,10) !== today) return;
+    totW += Number(r.work) || 0;
+    totB += Number(r.fields && r.fields.duration_break) || 0;
+  });
+  $("hist-totals").innerHTML = `<span class="badge bg-blue" style="font-size:.75rem;padding:5px 12px"><i class="bi bi-clock-history"></i>&nbsp;Today's Work: ${fmtHMS(totW)}</span>
+    <span class="badge bg-warn" style="font-size:.75rem;padding:5px 12px"><i class="bi bi-cup-hot-fill"></i>&nbsp;Today's Break: ${fmtHMS(totB)}</span>`;
+
+  const b = $("hist-body"); if (!b) return;
+  b.innerHTML = rows.length ? rows.map(r => `<tr>
+  <td><code style="font-size:.7rem;color:var(--acc)">${esc(r.id)}</code></td>
+  <td>${esc((()=>{const n=Number(r.date);const d=!isNaN(n)&&n>0?new Date(n*1000):new Date(r.date);return isNaN(d)?String(r.date):new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata"}).format(d);})())}</td>
+  <td><span class="badge ${r.status==="Submitted"?"bg-ok":"bg-warn"}">${esc(r.status)}</span></td>
+  <td style="font-size:.78rem">${esc(fmtSmartDT(r.fields&&r.fields.start_time))}</td>
+  <td style="font-size:.78rem">${esc(fmtSmartDT(r.fields&&r.fields.updated_time))}</td>
+  <td style="color:var(--muted);font-size:.78rem">${esc(fmtSmartDT(r.submitted))}</td>
+  <td>${esc(fmtHMS(r.work))}</td>
+  <td>${esc(fmtHMS(r.fields&&r.fields.duration_break))}</td>
+  <td style="font-size:.76rem">${fmtBreakDetails(r.fields&&r.fields.break_details)}</td>
+  ${extra.map(f => `<td>${esc(r.fields?r.fields[f.key]:"")}</td>`).join("")}
+</tr>`).join("") : `<tr><td colspan="${5+extra.length}"><div class="empty-state"><i class="bi bi-inbox"></i>No submissions yet.</div></td></tr>`;
+}
+
+function updateHistCounts(rows) {
+  $("hist-count").innerText = rows.length + " records";
+  $("hist-submitted").innerText = rows.filter(r => r.status === "Submitted").length + " submitted";
+}
+
+function searchHist() {
+  const q = ($("hist-search").value || "").toLowerCase();
+  const trs = document.querySelectorAll("#hist-body tr");
+  const visible = [];
+  trs.forEach((tr, i) => {
+    const ok = tr.innerText.toLowerCase().includes(q);
+    tr.style.display = ok ? "" : "none";
+    if (ok && window._histRows[i]) visible.push(window._histRows[i]);
+  });
+  updateHistCounts(visible);
+  if (!$("opt-summary").classList.contains("hidden")) computeOptionSummary(visible);
+}
+
+/* option counts — Submitted rows only, computed on demand (not on load) */
+function toggleOptionSummary() {
+  const el = $("opt-summary");
+  if (!el.classList.toggle("hidden")) computeOptionSummary(getVisibleHistRows());
+}
+function getVisibleHistRows() {
+  const q = ($("hist-search").value || "").toLowerCase();
+  if (!q) return window._histRows || [];
+  const trs = document.querySelectorAll("#hist-body tr");
+  return (window._histRows||[]).filter((r,i) => trs[i] && trs[i].style.display !== "none");
+}
+function computeOptionSummary(rows) {
+  rows = rows.filter(r => r.status === "Submitted");
+  const fields = (window._histExtra||[]).filter(f => ["select","radio","checkbox","multi-select"].includes(f.type));
+  $("opt-summary").innerHTML = fields.length ? fields.map(f => {
+    const c = {};
+    rows.forEach(r => String((r.fields||{})[f.key]||"").split("__").filter(Boolean).forEach(o => c[o]=(c[o]||0)+1));
+    const parts = Object.entries(c).map(([k,v]) => `${esc(k)}: <b>${v}</b>`).join(" · ") || "—";
+    return `<div style="font-size:.78rem;margin-bottom:4px"><b>${esc(f.label||f.key)}:</b> ${parts}</div>`;
+  }).join("") : `<span style="color:var(--muted);font-size:.78rem">No option fields.</span>`;
+}
+
+
+// function refreshHistory() {
+//   const ic = $("hist-ref-ic"); if (ic) ic.className = "bi bi-arrow-clockwise spin";
+
+
+// function refreshHistory() {
+//   const ic = $("hist-ref-ic"); if (ic) ic.className = "bi bi-arrow-clockwise spin";
+//   const rb = ic && ic.closest("button");
+//   if (rb) { rb.disabled = true; setTimeout(() => { rb.disabled = false; }, 10 * 60 * 1000); }
+
+
+function refreshHistory() {
+  const ic = $("hist-ref-ic"); if (ic) ic.className = "bi bi-arrow-clockwise spin";
+  const rb = ic && ic.closest("button");
+  if (rb) {
+    rb.disabled = true;
+    rb.title = "You can refresh again after 10 minutes";
+    let left = 600;
+    const txt = document.createElement("span");
+    txt.style.cssText = "margin-left:6px;font-size:.7rem;font-weight:600";
+    txt.innerText = "Wait 10:00";
+    rb.appendChild(txt);
+    const t = setInterval(() => {
+      left--;
+      if (left <= 0) { clearInterval(t); rb.disabled = false; rb.title = "Refresh"; txt.remove(); return; }
+      txt.innerText = "Wait " + Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
+    }, 1000);
+    toast("History refreshed. You can refresh again in 10 minutes.", "info");
+  }
+
+
+  const extra = visibleFormFields();
+  runGS(rows => { if (ic) ic.className = "bi bi-arrow-clockwise"; renderHistRows(rows, extra); },
+        () => { if (ic) ic.className = "bi bi-arrow-clockwise"; })
+  .getUserHistory(ST.user.email);
+}
+
+/* ── profile ──────────────────────────────── */
+function renderProfile() {
+  const u = ST.user;
+  if ($("page-form")) $("page-form").style.display = "none";
+if ($("page-history")) $("page-history").style.display = "none";
+if ($("page-data")) $("page-data").style.display = "none"; 
+
+if ($("page-profile")) {
+    $("page-profile").style.display = "";
+    return;
+}
+
+$("page-root").insertAdjacentHTML("beforeend", `
+<div id="page-profile">
+    <div style="max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:1rem">
+      <div class="card card-body" style="text-align:center;padding:2rem">
+        <div style="width:68px;height:68px;border-radius:50%;
+          background:linear-gradient(135deg,var(--acc),var(--acc2));
+          display:flex;align-items:center;justify-content:center;
+          margin:0 auto .9rem;font-size:1.8rem;font-weight:800;color:#fff">
+          ${esc((u.name||"U")[0].toUpperCase())}</div>
+        <div style="font-size:1.1rem;font-weight:800;margin-bottom:.2rem">${esc(u.name)}</div>
+        <div style="font-size:.8rem;color:var(--muted);margin-bottom:.6rem">${esc(u.email)}</div>
+        <span class="badge bg-purple">${esc(u.role)}</span>
+      </div>
+      <div class="card card-body">
+        <div style="font-size:.7rem;font-weight:700;color:var(--muted);text-transform:uppercase;
+          letter-spacing:.5px;margin-bottom:.75rem">Account Details</div>
+        ${infoRow("Login Email", esc(u.email))}
+        ${infoRow("G-Suite Email", esc(u.googleEmail || "Not detected"))}
+        ${infoRow("Business Date", esc(u.businessDate || "—"))}
+        ${infoRow("Role", esc(u.role))}
+      </div>
+
+      <div class="card">
+        <div class="card-hd"><h3><i class="bi bi-shield-lock-fill"></i>Change Password</h3></div>
+        <div class="card-body">
+          <div class="fgroup">
+            <label>Current Password</label>
+            <div class="pw-wrap">
+              <input id="cp-old" class="finput" type="password" placeholder="Current password" autocomplete="current-password">
+              <button type="button" class="pw-toggle" onclick="togglePw('cp-old',this)" tabindex="-1" aria-label="Show password">
+                <i class="bi bi-eye"></i></button>
+            </div>
+            <div class="field-err hidden" id="cp-old-err"></div>
+          </div>
+          <div class="fgroup">
+            <label>New Password</label>
+            <div class="pw-wrap">
+              <input id="cp-new" class="finput" type="password" placeholder="At least 6 characters" autocomplete="new-password">
+              <button type="button" class="pw-toggle" onclick="togglePw('cp-new',this)" tabindex="-1" aria-label="Show password">
+                <i class="bi bi-eye"></i></button>
+            </div>
+            <div class="field-err hidden" id="cp-new-err"></div>
+          </div>
+          <div class="fgroup">
+            <label>Confirm New Password</label>
+            <div class="pw-wrap">
+              <input id="cp-new2" class="finput" type="password" placeholder="Re-enter new password" autocomplete="new-password">
+              <button type="button" class="pw-toggle" onclick="togglePw('cp-new2',this)" tabindex="-1" aria-label="Show password">
+                <i class="bi bi-eye"></i></button>
+            </div>
+            <div class="field-err hidden" id="cp-new2-err"></div>
+          </div>
+          <button id="cp-btn" class="btn btn-primary btn-block" onclick="doChangePassword()">
+            <i class="bi bi-check-circle-fill"></i> Update Password
+          </button>
+        </div>
+      </div>
+
+      <button class="btn btn-danger btn-block" onclick="logout()">
+        <i class="bi bi-box-arrow-left"></i> Logout
+      </button>
+    </div>
+    </div>
+`);
+}
+const infoRow = (k, v) => `<div class="info-row"><span class="ik">${esc(k)}</span><span class="iv">${v}</span></div>`;
+
+function doChangePassword() {
+  clearFieldErr("cp-old","cp-old-err");
+  clearFieldErr("cp-new","cp-new-err");
+  clearFieldErr("cp-new2","cp-new2-err");
+
+  const oldP = $("cp-old").value, newP = $("cp-new").value, newP2 = $("cp-new2").value;
+  let ok = true;
+  if (!oldP) { setFieldErr("cp-old","cp-old-err","Enter your current password."); ok = false; }
+  if (!newP || newP.length < 6) { setFieldErr("cp-new","cp-new-err","Use at least 6 characters."); ok = false; }
+  if (newP2 !== newP) { setFieldErr("cp-new2","cp-new2-err","Passwords don't match."); ok = false; }
+  if (!ok) return;
+
+  const btn = $("cp-btn");
+  btn.dataset.orig = btn.innerHTML;
+  btn.disabled = true; btn.innerHTML = `<i class="bi bi-arrow-repeat spin"></i> Updating…`;
+  runGS(msg => {
+    btn.disabled = false; btn.innerHTML = btn.dataset.orig;
+    toast(msg, "success");
+    $("cp-old").value = ""; $("cp-new").value = ""; $("cp-new2").value = "";
+  }, () => { btn.disabled = false; btn.innerHTML = btn.dataset.orig; })
+  .changePassword(ST.user.email, ST.user.role, oldP, newP);
+}
+
+/* ══════════════════════════════════════════════════════
+   ADMIN
+   ══════════════════════════════════════════════════════ */
+
+function loadAdmin(user) {
+  buildSidebar([
+    { id:"dashboard", icon:"bi-grid-1x2-fill",   label:"Dashboard"   },
+    { id:"sessions",  icon:"bi-door-closed-fill", label:"Open Sessions" }, //DynamicFormClosed 5
+    { id:"config",    icon:"bi-sliders",           label:"Form Config" },
+    { id:"pw",        icon:"bi-folder2",           label:"Project"     }, // Add project name 3
+    { id:"sheet", icon:"bi-link-45deg", label:"User Sheet" },
+    { id:"cc", icon:"bi-envelope-at", label:"CC Emails" },
+    { id:"approvals", icon:"bi-person-check-fill", label:"Approvals", badge:"?" },
+    { id:"users",     icon:"bi-people-fill",        label:"All Users"  },
+    { id:"breakopts", icon:"bi-cup-hot-fill", label:"Break Options" },
+    { id:"profile",   icon:"bi-person-circle",      label:"Profile"    }
+  ]);
+setTopbarRight(sheetIconHtml() + `
+    <a id="sheet-link" href="#" target="_blank" class="btn btn-outline btn-sm btn-icon" title="Open Sheet">
+      <i class="bi bi-file-earmark-spreadsheet"></i></a>
+    <button class="btn btn-outline btn-sm" onclick="newSheet()" title="Create a brand-new sheet">
+      <i class="bi bi-plus-circle"></i> New Sheet</button>
+    <button class="btn btn-outline btn-sm" onclick="connectSheet()" title="Connect an existing sheet">
+      <i class="bi bi-link-45deg"></i> Connect Sheet</button>`);
+runGS(url => { const l = $("sheet-link"); if (l) l.href = url; }).getSheetUrl();
+  renderPage("dashboard"); refreshBadge();
+  loadUserSheetLink();
+}
+
+function newSheet() {
+  if (!confirm("Create a brand-new sheet and switch to it?")) return;
+  runGS(url => {
+    toast("New sheet created and active.", "success");
+    const l = $("sheet-link"); if (l) l.href = url;
+    window.open(url, "_blank");
+  }).setupWorkbook(null);
+}
+
+function connectSheet() {
+  const val = prompt("Paste an existing Sheet URL or ID:");
+  if (!val) return;
+  if (!confirm("This switches all data storage to that sheet. Continue?")) return;
+  runGS(url => {
+    toast("Connected and active.", "success");
+    const l = $("sheet-link"); if (l) l.href = url;
+    window.open(url, "_blank");
+  }).setupWorkbook(val.trim());
+}
+
+function refreshBadge() {
+  const isMgr = ST.user.role === "manager";
+  const roleFilter = isMgr ? "user" : null, tabId = isMgr ? "mgr_approvals" : "approvals";
+  runGS(u => {
+    const n = u.length || "";
+    [`nb-${tabId}`,`mnb-${tabId}`].forEach(id => { const e=$(id); if(e) e.innerText=n; });
+  }).getPendingUsers(roleFilter);
+}
+
+//Add project name 2
+
+function renderAdminPW() {
+  $("page-root").innerHTML = `
+    <div class="card"><div class="card-hd"><h3><i class="bi bi-folder2"></i>Project & Workflow</h3></div>
+    <div class="card-body">
+      <div class="fgroup"><label>Project Name</label><input id="pw-proj" class="fi"></div>
+      <div class="fgroup"><label>Workflow Name</label><input id="pw-wf" class="fi"></div>
+      <button class="btn btn-primary" onclick="savePW()"><i class="bi bi-floppy-fill"></i> Save</button>
+    </div></div>`;
+  runGS(v => { $("pw-proj").value = v.project; $("pw-wf").value = v.workflow; }).getProjectWorkflow();
+}
+function savePW() {
+  runGS(() => toast("Saved — visible to all users.", "success"))
+    .saveProjectWorkflow($("pw-proj").value, $("pw-wf").value);
+}
+
+
+// DynamicFormClosed 4
+
+function renderAdminSessions() {
+  $("page-root").innerHTML = `<div class="card">
+    <div class="card-hd"><h3><i class="bi bi-door-closed-fill"></i>Open Sessions</h3>
+      <div style="display:flex;gap:.5rem;margin-left:auto">
+        <input id="os-search" class="fi" style="max-width:200px;height:34px" placeholder="Search…" oninput="drawSessions()">
+        <button class="btn btn-outline btn-sm btn-icon" onclick="loadOpenSessions()"><i class="bi bi-arrow-clockwise"></i></button>
+      </div></div>
+    <div class="tbl-wrap"><table><thead><tr><th>Session ID</th><th>User</th><th>Started</th><th>Last Saved</th><th>Work</th><th></th></tr></thead>
+    <tbody id="os-body"></tbody></table></div></div>`;
+  loadOpenSessions();
+}
+function loadOpenSessions() { runGS(l => { window._os = l; drawSessions(); }).getOpenSessions(); }
+function drawSessions() {
+  const q = ($("os-search")?.value || "").toLowerCase();
+  const l = (window._os || []).filter(s => (s.uid + s.email).toLowerCase().includes(q));
+  $("os-body").innerHTML = l.length ? l.map(s => `<tr>
+    <td><code style="font-size:.7rem;color:var(--acc)">${esc(s.uid)}</code></td>
+    <td>${esc(s.email)}</td><td>${esc(fmtSmartDT(s.start))}</td><td>${esc(fmtSmartDT(s.updated))}</td>
+    <td>${esc(fmtHMS(s.work))}</td>
+    <td><button class="btn btn-danger btn-sm" data-u="${esc(s.uid)}" onclick="doForceClose(this.dataset.u)">
+      <i class="bi bi-x-octagon-fill"></i> Close</button></td></tr>`).join("")
+    : `<tr><td colspan="6"><div class="empty-state"><i class="bi bi-check-all"></i>No open sessions.</div></td></tr>`;
+}
+function doForceClose(uid) {
+  if (!confirm(`Force close ${uid}? Unsaved work will be lost.`)) return;
+  runGS(() => { toast("Session closed.", "success"); loadOpenSessions(); })
+    .forceCloseSession(uid, { name: ST.user.name, email: ST.user.email });
+}
+
+
+
+//---------------------------
+
+
+
+
+
+/* dashboard */
+function renderAdminDash() {
+  $("page-root").innerHTML = `
+    <div class="stats-grid" id="sg">
+      ${Array(6).fill(`<div class="stat-chip"><div style="height:34px;background:#f1f5f9;border-radius:9px;margin-bottom:.6rem"></div>
+        <div style="height:28px;background:#f1f5f9;border-radius:6px;width:60%"></div></div>`).join("")}
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+      <div class="card"><div class="card-hd"><h3><i class="bi bi-person-check" style="color:var(--ok)"></i>Pending Approvals</h3></div>
+        <div class="card-body" id="dash-pend">Loading…</div></div>
+      <div class="card"><div class="card-hd"><h3><i class="bi bi-bar-chart-fill"></i>Today at a Glance</h3></div>
+        <div class="card-body" id="dash-glance">Loading…</div></div>
+    </div>`;
+  runGS(s => {
+    const totalToday = (s.submittedToday || 0) + (s.draftsToday || 0);
+    const pct = (n, d) => d > 0 ? Math.min(100, Math.round((n / d) * 100)) : 0;
+    $("sg").innerHTML = [
+      {cl:"ic-purple",bar:"#4f46e5",ic:"bi-people-fill",v:s.totalUsers,l:"Total Users",p:null},
+      {cl:"ic-green", bar:"#10b981",ic:"bi-person-check-fill",v:s.approved,l:"Approved",p:pct(s.approved,s.totalUsers)},
+      {cl:"ic-red",   bar:"#ef4444",ic:"bi-person-x-fill",v:s.pending,l:"Pending Approval",p:pct(s.pending,s.totalUsers)},
+      {cl:"ic-blue",  bar:"#06b6d4",ic:"bi-journal-text",v:s.totalRecords,l:"Total Records",p:null},
+      {cl:"ic-teal",  bar:"#14b8a6",ic:"bi-check2-circle",v:s.submittedToday,l:"Submitted Today",p:pct(s.submittedToday,totalToday)},
+      {cl:"ic-amber", bar:"#f59e0b",ic:"bi-pencil",v:s.draftsToday,l:"Drafts Today",p:pct(s.draftsToday,totalToday)}
+    ].map(x => `<div class="stat-chip">
+      <div class="s-ic ${x.cl}"><i class="bi ${x.ic}"></i></div>
+      <div class="s-val">${esc(x.v)}</div><div class="s-lbl">${esc(x.l)}</div>
+      ${x.p !== null ? `<div class="s-bar"><i style="width:${x.p}%;background:${x.bar}"></i></div>` : ""}
+    </div>`).join("");
+    const g = $("dash-glance"); if(g) g.innerHTML =
+      infoRow("Business Date", esc(s.today)) +
+      infoRow("Submitted", `<strong style="color:var(--ok)">${esc(s.submittedToday)}</strong>`) +
+      infoRow("Auto-Saved Drafts", `<strong style="color:var(--warn)">${esc(s.draftsToday)}</strong>`) +
+      infoRow("Pending Approvals", `<strong style="color:var(--err)">${esc(s.pending)}</strong>`);
+  }).getAdminStats();
+  runGS(us => {
+    const el = $("dash-pend"); if (!el) return;
+    el.innerHTML = !us.length
+      ? `<div class="empty-state"><i class="bi bi-check-all"></i>All caught up!</div>`
+      : us.slice(0,4).map(u => `
+        <div style="display:flex;align-items:center;justify-content:space-between;
+          padding:.55rem 0;border-bottom:1px solid #f1f5f9">
+          <div><div style="font-weight:600;font-size:.82rem">${esc(u.name)}</div>
+            <div style="font-size:.7rem;color:var(--muted)">${esc(u.email)}</div></div>
+          <button class="btn btn-success btn-sm" onclick="qApprove(${u.row})">Approve</button>
+        </div>`).join("") +
+      (us.length > 4 ? `<button class="btn btn-ghost btn-block" style="margin-top:.5rem"
+        onclick="renderPage('approvals')">View all ${esc(us.length)} →</button>` : "");
+}).getPendingUsers();
+  loadUserSheetLink();
+}
+function qApprove(r) { runGS(()=>{toast("Approved.","success");renderAdminDash();refreshBadge();}).approveUser(r); }
+
+/* config */
+function renderAdminConfig() {
+  $("page-root").innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr;gap:1rem">
+      <div class="card">
+        <div class="card-hd">
+          <h3><i class="bi bi-sliders"></i>Form Fields</h3>
+          <div style="display:flex;gap:.5rem">
+            <button class="btn btn-outline btn-sm" onclick="addCfgRow()"><i class="bi bi-plus-lg"></i> Add Field</button>
+            <button class="btn btn-primary btn-sm" onclick="saveCfg()"><i class="bi bi-floppy-fill"></i> Save</button>
+          </div>
+        </div>
+        
+        <details style="padding:.5rem 1.15rem;border-bottom:1px solid var(--border);font-size:.74rem">
+          <summary style="cursor:pointer;font-weight:700;color:var(--acc)"><i class="bi bi-question-circle"></i> How to fill each column (click to open)</summary>
+          <table style="margin-top:.6rem;min-width:0">
+            <thead><tr><th>Column</th><th>What it does</th><th>Example</th></tr></thead>
+            <tbody style="white-space:normal">
+              <tr><td><b>Key</b></td><td>Unique name. Must match a column in the Data sheet. No spaces.</td><td><code>custom_column1</code></td></tr>
+              <tr><td><b>Label</b></td><td>Text the user sees above the field.</td><td><code>Task Type</code></td></tr>
+              <tr><td><b>Type</b></td><td>Kind of input: text, number, date, select (search list), radio (one choice), checkbox (many), multi-select, multi-input (option + qty).</td><td><code>select</code></td></tr>
+              <tr><td><b>Req</b></td><td>Required? <code>true</code> / <code>false</code>, or only when another field has a value.</td><td><code>true</code><br><code>status=Rejected:TRUE</code></td></tr>
+              <tr><td><b>Options</b></td><td>Choices separated by comma (for select, radio, checkbox, multi types).</td><td><code>Bug,Feature,Review</code></td></tr>
+              <tr><td><b>Min / Max</b></td><td>Lowest and highest value (number or date).</td><td><code>1</code> and <code>100</code></td></tr>
+              <tr><td><b>Default</b></td><td>Pre-filled value. For multi types join with <code>__</code>.</td><td><code>Bug</code> or <code>A__B</code></td></tr>
+              <tr><td><b>Persist</b></td><td>TRUE = value stays after submit. FALSE/blank = resets to Default.</td><td><code>TRUE</code></td></tr>
+              <tr><td><b>Dep</b></td><td>Not used by the form. Leave blank.</td><td>-</td></tr>
+              <tr><td><b>Hide If</b></td><td><code>field=value:TRUE</code> hides this field when the other field has that value. <code>:FALSE</code> hides it when it does NOT, so it shows only on a match.</td><td><code>type=Review:TRUE</code><br><code>type=Bug,Feature:FALSE</code></td></tr>
+              <tr><td><b>Dyn Values</b></td><td>Changes this field's options (or its value for text) based on another field. Format <code>field=value:options</code>.</td><td><code>country=India:Delhi,Pune|country=USA:NYC,LA</code></td></tr>
+              <tr><td><b>Align</b></td><td><code>V</code> = stacked, <code>H</code> = side by side, <code>A</code> = auto. Any other name groups fields with the same name into one row.</td><td><code>V</code> or <code>Row1</code></td></tr>
+              <tr><td><b>Validation</b></td><td>Checks the value on submit. Join rules with <code>&amp;</code>.</td><td><code>&gt;=1&amp;&lt;=100</code><br><code>length&gt;=5</code><br><code>starts:BC</code><br><code>contains:-</code></td></tr>
+              <tr><td><b>Dyn Label</b></td><td>Changes the label text based on another field. Format <code>field=value:New label</code>.</td><td><code>type=Bug:Bug ID|type=Task:Task ID</code></td></tr>
+            </tbody>
+          </table>
+          <div style="margin-top:.5rem;color:var(--muted)">
+            <b>Symbols:</b> <code>,</code> = OR (any value) &nbsp; <code>&amp;</code> = AND (all conditions) &nbsp; <code>|</code> = separate rules (first match wins) &nbsp; <code>:</code> = then
+          </div>
+        </details>
+
+
+
+
+
+
+
+
+
+          <table style="min-width:860px">
+            <thead><tr>
+              <th>Key</th><th>Label</th><th>Type</th><th>Req</th><th>Options</th>
+              <th>Min</th><th>Max</th><th>Default</th><th>Persist</th>
+              <th>Dep</th><th>Hide If</th><th>Dyn Values</th><th>Align</th><th>Validation</th><th>Dyn Label</th><th></th>
+            </tr></thead>
+            <tbody id="cfg-body"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-hd"><h3><i class="bi bi-eye"></i>Live Preview</h3></div>
+        <div class="card-body" style="max-height:55vh;overflow:auto"><form id="prev-form" autocomplete="off" onsubmit="return false"></form></div>
+      </div>
+    </div>`;
+  runGS(cfg => {
+    cfg.forEach(r => addCfgRow(r));
+    refreshPreview();
+    let t; const later = () => { clearTimeout(t); t = setTimeout(refreshPreview, 400); };
+    const cb = $("cfg-body");
+    cb.addEventListener("input", later);
+    cb.addEventListener("click", e => { if (e.target.closest("button")) later(); });
+  }).getFormConfig();
+}
+
+function refreshPreview() {
+  if (!$("prev-form")) return;
+  ST.config = [...$("cfg-body").rows].map(tr => Object.fromEntries(
+    [...tr.querySelectorAll("[data-k]")].map(el => [el.dataset.k, el.value.trim()]))).filter(f => f.key);
+  buildDynForm("prev-form");
+}
+function addCfgRow(d = {}) {
+  const tr = document.createElement("tr");
+  const T = ["text","number","date","select","radio","checkbox","multi-select","multi-input"];
+  const A = ["V","H","A"];
+  const HINT = {
+    key:"custom_column1", label:"Task Type", required:"status=Rejected:TRUE",
+    options:"Bug,Feature,Review", min:"1", max:"100", Default:"Bug", dependency:"",
+    hide_condition:"type=Review:TRUE", dynamic_values:"country=India:Delhi,Pune|country=USA:NYC,LA",
+    Alignment:"V / H / A / Row1", validation:">=1&<=100", dynamic_label:"type=Bug:Bug ID|type=Task:Task ID"
+  };
+  const inp = (k,w) => `<td><input class="cfg-in" style="min-width:${w}px" value="${esc(d[k]||'')}" data-k="${k}" placeholder="${esc(HINT[k]||'')}" title="${esc(HINT[k]||'')}"></td>`;
+  const sel = (k,opts) => `<td><select class="cfg-sel" data-k="${k}">${opts.map(o=>`<option ${(d[k]||"")===o?"selected":""}>${o}</option>`).join("")}</select></td>`;
+  const bool = k => {
+    const v = String(d[k]||"").toLowerCase().trim();
+    return `<td><select class="cfg-sel" data-k="${k}"
+      style="color:${v==='true'?'var(--ok)':v==='false'?'var(--muted)':'inherit'}"
+      onchange="this.style.color=this.value==='true'?'var(--ok)':this.value==='false'?'var(--muted)':'inherit'">
+      <option value="">—</option>
+      <option value="true" ${v==="true"?"selected":""}>TRUE</option>
+      <option value="false" ${v==="false"?"selected":""}>FALSE</option>
+    </select></td>`;
+  };
+//  tr.innerHTML = inp("key",65)+inp("label",85)+sel("type",T)+bool("required")
+//     +inp("options",105)+inp("min",38)+inp("max",38)+inp("Default",68)
+ tr.innerHTML = inp("key",65)+inp("label",85)+sel("type",T)+inp("required",90)
+    +inp("options",105)+inp("min",38)+inp("max",38)+inp("Default",68)
+    +bool("persistent")+inp("dependency",65)+inp("hide_condition",88)
+    // +inp("dynamic_values",95)+sel("Alignment",A)+inp("validation",100)
+    +inp("dynamic_values",95)+inp("Alignment",70)+inp("validation",100)
+    +inp("dynamic_label",100)
+    +`<td><button class="btn btn-danger btn-sm btn-icon" onclick="this.closest('tr').remove()">
+        <i class="bi bi-trash3"></i></button></td>`;
+  $("cfg-body").appendChild(tr);
+}
+function saveCfg() {
+  const rows = [...$("cfg-body").rows].map(tr =>
+    [...tr.querySelectorAll("[data-k]")].map(el => el.value.trim()));
+
+  // client-side integrity check before hitting the server: no blank / duplicate keys
+  const keys = rows.map(r => r[0]);
+  if (keys.some(k => !k)) return toast("Every field needs a Key — check the highlighted rows.", "error");
+  if (new Set(keys).size !== keys.length) return toast("Field keys must be unique.", "error");
+
+  runGS(() => { toast("Config saved.", "success"); renderAdminConfig(); }).saveFormConfig(rows);
+}
+
+/* approvals */
+function renderAdminApprovals() {
+  $("page-root").innerHTML = `
+    <div class="card">
+      <div class="card-hd"><h3><i class="bi bi-person-check-fill" style="color:var(--ok)"></i>Pending Approvals</h3></div>
+      <div class="card-body" id="appr-list">Loading…</div>
+    </div>`;
+  loadApprovals();
+}
+
+function renderManagerApprovals() {
+  $("page-root").innerHTML = `<div class="card">
+    <div class="card-hd"><h3><i class="bi bi-person-check-fill" style="color:var(--ok)"></i>Pending User Approvals</h3></div>
+    <div class="card-body" id="appr-list">Loading…</div></div>`;
+  loadApprovals('user');
+}
+
+
+function loadApprovals(roleFilter) {
+  runGS(users => {
+    const el = $("appr-list"); if (!el) return;
+    el.innerHTML = !users.length ? `<div class="empty-state"><i class="bi bi-check-all"></i>No pending approvals.</div>`
+      : `<div style="display:flex;flex-direction:column;gap:.65rem">` + users.map(u => `
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem;
+          padding:.85rem 1rem;border:1px solid var(--border);border-radius:10px;background:#fafafa">
+          <div><div style="font-weight:700;margin-bottom:2px">${esc(u.name)}</div>
+            <div style="font-size:.75rem;color:var(--muted)">${esc(u.email)}</div>
+            <span class="badge ${u.role==="admin"?"bg-err":u.role==="manager"?"bg-warn":"bg-blue"}" style="margin-top:5px">${esc(u.role)}</span></div>
+          <div style="display:flex;gap:.45rem">
+            <button class="btn btn-success btn-sm" onclick="doApprove(${u.row},'${roleFilter||''}')"><i class="bi bi-check-lg"></i> Approve</button>
+            <button class="btn btn-danger btn-sm" onclick="doReject(${u.row},'${roleFilter||''}')"><i class="bi bi-x-lg"></i> Reject</button>
+          </div>
+        </div>`).join("") + `</div>`;
+  }).getPendingUsers(roleFilter);
+}
+function doApprove(r, rf) { runGS(()=>{toast("Approved.","success");loadApprovals(rf||null);refreshBadge();}).approveUser(r, rf||null); }
+function doReject(r, rf)  { runGS(()=>{toast("Rejected.","info");loadApprovals(rf||null);refreshBadge();}).rejectUser(r, rf||null); }
+
+/* all users */
+function renderAdminUsers() {
+  $("page-root").innerHTML = `
+    <div class="card">
+      <div class="card-hd">
+        <h3><i class="bi bi-people-fill"></i>All Users</h3>
+        <div style="position:relative">
+          <i class="bi bi-search" style="position:absolute;left:9px;top:50%;transform:translateY(-50%);
+            color:var(--muted);font-size:.8rem;pointer-events:none"></i>
+          <input id="u-search" class="fi" style="padding-left:2rem;max-width:200px;height:34px;font-size:.8rem"
+            placeholder="Search…" oninput="filterUsers()">
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th></tr></thead>
+        <tbody id="users-body"><tr><td colspan="4" style="text-align:center;padding:2rem;color:var(--muted)">
+          <i class="bi bi-arrow-repeat spin"></i></td></tr></tbody></table>
+      </div>
+    </div>`;
+  runGS(us => { window._allUsers = us; renderUsersTable(us); }).getAllUsers();
+}
+function renderUsersTable(us) {
+  const b = $("users-body"); if (!b) return;
+  b.innerHTML = !us.length
+    ? `<tr><td colspan="4"><div class="empty-state">No users found.</div></td></tr>`
+    : us.map(u => `<tr>
+        <td style="font-weight:600">${esc(u.name)}</td>
+        <td style="color:var(--muted);font-size:.78rem">${esc(u.email)}</td>
+        <td><span class="badge ${u.role==="admin"?"bg-err":u.role==="manager"?"bg-warn":"bg-blue"}">${esc(u.role)}</span></td>
+        <td><span class="badge ${u.status==="Approved"?"bg-ok":u.status==="Pending"?"bg-warn":"bg-err"}">${esc(u.status)}</span></td>
+      </tr>`).join("");
+}
+function filterUsers() {
+  const q = ($("u-search").value || "").toLowerCase();
+  renderUsersTable((window._allUsers||[]).filter(u =>
+    u.name.toLowerCase().includes(q)||u.email.toLowerCase().includes(q)||u.role.toLowerCase().includes(q)));
+}
+
+/* ══════════════════════════════════════════════════════
+   MANAGER
+   ══════════════════════════════════════════════════════ */
+
+function loadManager(user) {
+  buildSidebar([
+    { id:"data", icon:"bi-table", label:"Data Records" },
+    { id:"mgr_approvals", icon:"bi-person-check-fill", label:"Approvals", badge:"?" },
+    { id:"options", icon:"bi-list-check", label:"Manage Options" },
+    { id:"breakopts", icon:"bi-cup-hot-fill", label:"Break Options" },
+    { id:"auditlog", icon:"bi-journal-check", label:"Audit Log" },
+    { id:"mgr_profile", icon:"bi-person-circle", label:"Profile" }
+  ]);
+  setTopbarRight(sheetIconHtml());
+  loadUserSheetLink();
+  refreshBadge();   // ← add
+  runGS(cfg => { ST.config = cfg; renderPage("data"); }).getFormConfig();
+}
+
+let MOPT_UNLOCKED = false;
+let MOPT_STATE = { key:"", existing:[], added:[] };
+
+function renderManagerOptions() {
+  if (!MOPT_UNLOCKED) return renderMoptLock();
+  renderMoptPage();
+}
+
+function renderMoptLock() {
+  $("page-root").innerHTML = `
+    <div class="card" style="max-width:360px;margin:2rem auto">
+      <div class="card-hd"><h3><i class="bi bi-shield-lock-fill"></i>Enter Password</h3></div>
+      <div class="card-body">
+        <div class="fgroup">
+          <input id="mopt-pw" class="fi" type="password" placeholder="Password"
+            onkeydown="if(event.key==='Enter')unlockMopt()">
+        </div>
+        <button class="btn btn-primary btn-block" onclick="unlockMopt()">Unlock</button>
+      </div>
+    </div>`;
+}
+function unlockMopt() {
+  const pw = $("mopt-pw").value;
+  runGS(() => { MOPT_UNLOCKED = true; renderMoptPage(); },
+        () => toast("Incorrect password.","error"))
+  .checkMoptPassword(pw);
+}
+
+function renderMoptPage() {
+  $("page-root").innerHTML = `
+    <div class="card">
+      <div class="card-hd"><h3><i class="bi bi-list-check"></i>Manage Field Options</h3></div>
+      <div class="card-body">
+        <div class="fgroup">
+          <label>Select Label</label>
+          <div class="fi-select-wrap">
+            <select id="mopt-field" class="fi" onchange="onMoptFieldChange()">
+              <option value="">— Choose a field —</option>
+            </select>
+          </div>
+        </div>
+        <div id="mopt-body" class="hidden">
+          <label style="display:block;font-size:.7rem;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:.5rem">Existing Options</label>
+          <div class="tag-wrap" id="mopt-existing" style="margin-bottom:1rem"></div>
+          <label style="display:block;font-size:.7rem;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:.5rem">New Options</label>
+          <div class="tag-wrap" id="mopt-new"></div>
+          <div style="display:flex;gap:.5rem;margin-bottom:1rem">
+            <input id="mopt-input" class="fi" placeholder="Type a new option…"
+              onkeydown="if(event.key==='Enter'){event.preventDefault();addMoptOption();}">
+            <button class="btn btn-outline btn-sm" onclick="addMoptOption()"><i class="bi bi-plus-lg"></i></button>
+          </div>
+          <button id="mopt-save" class="btn btn-primary" onclick="saveMoptOptions()">
+            <i class="bi bi-floppy-fill"></i> Save Options</button>
+        </div>
+      </div>
+    </div>`;
+  runGS(fields => {
+    window._moptFields = fields;
+    const sel = $("mopt-field");
+    fields.forEach(f => sel.insertAdjacentHTML("beforeend", `<option value="${esc(f.key)}">${esc(f.label)} (${esc(f.key)})</option>`));
+  }).getConfigFieldsWithOptions();
+}
+
+function onMoptFieldChange() {
+  const key = $("mopt-field").value;
+  if (!key) return $("mopt-body").classList.add("hidden");
+  const f = (window._moptFields||[]).find(x => x.key === key);
+  MOPT_STATE = { key, existing:(f.options||"").split(",").map(o=>o.trim()).filter(Boolean), added:[] };
+  $("mopt-body").classList.remove("hidden");
+  renderMoptTags();
+}
+function renderMoptTags() {
+$("mopt-existing").innerHTML = MOPT_STATE.existing.length
+  ? MOPT_STATE.existing.map((o,i) =>
+      `<span class="tag-chip" style="background:var(--border);color:var(--muted)">${esc(o)}<span class="tx" onclick="removeExistingOption(${i})"><i class="bi bi-x"></i></span></span>`).join("")
+  : `<span style="color:var(--subtle);font-size:.78rem">No options yet.</span>`;
+  $("mopt-new").innerHTML = MOPT_STATE.added.map((o,i) =>
+    `<span class="tag-chip">${esc(o)}<span class="tx" onclick="removeMoptOption(${i})"><i class="bi bi-x"></i></span></span>`).join("");
+}
+
+function removeExistingOption(i) { MOPT_STATE.existing.splice(i,1); renderMoptTags(); }
+function addMoptOption() {
+  const inp = $("mopt-input"), v = (inp.value||"").trim();
+  if (!v) return;
+  if (MOPT_STATE.existing.includes(v) || MOPT_STATE.added.includes(v)) return toast("Already exists.","error");
+  MOPT_STATE.added.push(v); inp.value=""; renderMoptTags();
+}
+function removeMoptOption(i){ MOPT_STATE.added.splice(i,1); renderMoptTags(); }
+
+function saveMoptOptions() {
+  const btn = $("mopt-save");
+  btn.disabled = true; btn.innerHTML = `<i class="bi bi-arrow-repeat spin"></i> Saving…`;
+  const merged = [...MOPT_STATE.existing, ...MOPT_STATE.added];
+  runGS(csv => {
+    btn.disabled = false; btn.innerHTML = `<i class="bi bi-floppy-fill"></i> Save Options`;
+    toast("Saved.","success");
+    MOPT_STATE.existing = csv ? csv.split(",").map(o=>o.trim()).filter(Boolean) : [];
+    MOPT_STATE.added = [];
+    renderMoptTags();
+  }, () => { btn.disabled=false; btn.innerHTML = `<i class="bi bi-floppy-fill"></i> Save Options`; })
+  .setFieldOptions(MOPT_STATE.key, merged);
+}
+
+
+const SYS_COL_LABELS = {
+  unique_id: "Session ID",
+  custom_column10: "Business Date",
+  submission_status: "Status",
+  submission_time: "Submitted At",
+  duration: "Work Duration",
+    duration_break: "Break Duration",
+  start_time: "Start Time",
+  updated_time: "Updated Time",
+  break_details: "Break Details"
+};
+function keyLabel(k) {
+  if (SYS_COL_LABELS[k]) return SYS_COL_LABELS[k];
+  const f = (ST.config || []).find(c => c.key === k);
+  return f ? (f.label || k) : k;
+}
+const HIDE_COLS = ["email","google_email","timestamp","duration",
+  "duration_break","break_details","start_time","updated_time","submission_time","submission_status"];
+
+function renderManagerData() {
+  if ($("page-data")) {
+    $("page-data").style.display = "";
+    if ($("page-profile")) $("page-profile").style.display = "none";
+    return;
+  }
+
+  $("page-root").insertAdjacentHTML("beforeend", `
+    <div id="page-data">
+      <div class="card">
+        <div class="card-hd" style="flex-wrap:wrap;gap:.6rem">
+          <h3><i class="bi bi-table"></i>Data Records</h3>
+          <div style="display:flex;gap:.5rem;align-items:center;margin-left:auto">
+            <div style="position:relative">
+              <i class="bi bi-search" style="position:absolute;left:9px;top:50%;transform:translateY(-50%);
+                color:var(--muted);font-size:.8rem;pointer-events:none"></i>
+              <input id="db-search" class="fi" style="padding-left:2rem;max-width:190px;height:34px;font-size:.8rem"
+                placeholder="Search…" oninput="searchMgr()">
+            </div>
+            <button class="btn btn-outline btn-sm btn-icon" onclick="loadMgrData()" title="Refresh">
+              <i class="bi bi-arrow-clockwise" id="ref-ic"></i>
+            </button>
+          </div>
+        </div>
+        <div id="mgr-tbl" style="overflow:auto;max-height:72vh">
+          <div class="empty-state"><i class="bi bi-arrow-repeat spin"></i>Loading…</div>
+        </div>
+      </div>
+    </div>`);
+  loadMgrData();
+}
+function loadMgrData() {
+  const ic = $("ref-ic"); if (ic) ic.className = "bi bi-arrow-clockwise spin";
+  const afterConfig = () => {
+    runGS(data => {
+      const ic2 = $("ref-ic"); if (ic2) ic2.className = "bi bi-arrow-clockwise";
+      const w = $("mgr-tbl"); if (!w) return;
+      if (!data || data.length < 2) {
+        w.innerHTML = `<div class="empty-state"><i class="bi bi-inbox"></i>No data found.</div>`; return;
+      }
+      const H = data[0];
+      const allowedKeys = new Set(visibleFormFields().map(f => String(f.key || "").trim()));
+      allowedKeys.add("unique_id");
+      allowedKeys.add("custom_column10");     // Business Date
+      allowedKeys.add("submission_status");   // Status
+      allowedKeys.add("submission_time");     // Submitted At
+      allowedKeys.add("duration");            // Work Duration
+      allowedKeys.add("start_time");
+allowedKeys.add("updated_time");
+allowedKeys.add("duration_break");
+allowedKeys.add("break_details");
+
+      const vis = H.map((h,i) => allowedKeys.has(String(h).trim()) ? i : -1).filter(i => i > -1);
+      window._mgrData = data; window._mgrVis = vis; window._mgrH = H;
+      renderMgrTable(data, vis, H);
+    }).getRawDatabase();
+  };
+  if (!ST.config || !ST.config.length) {
+    runGS(cfg => { ST.config = cfg || []; afterConfig(); }).getFormConfig();
+  } else {
+    afterConfig();
+  }
+}
+const READONLY_COLS = ["unique_id","custom_column10","submission_status","submission_time","duration",
+  "start_time","updated_time","duration_break","break_details"];
+
+function renderMgrTable(data, vis, H) {
+  const w = $("mgr-tbl"); if (!w) return;
+  const uidCol = H.indexOf("unique_id");
+  let html = `<table id="mgr-t"><thead><tr>
+    ${vis.map(i=>`<th>${esc(keyLabel(H[i]))}</th>`).join("")}<th style="text-align:center">Save</th>
+  </tr></thead><tbody>`;
+
+  const rows = data.slice(1).map((row, i) => ({ row, rn: i + 2 })).reverse();
+
+  rows.forEach(({ row, rn }) => {
+    const uid = uidCol > -1 ? String(row[uidCol]).trim() : "";
+    html += `<tr id="mr-${rn}">${vis.map(ci => {
+      const isReadonly = READONLY_COLS.includes(H[ci]);
+      const keyVal = H[ci] || "";
+      let disp = (row[ci]||"").toString();
+      if (H[ci]==="start_time"||H[ci]==="updated_time"||H[ci]==="submission_time") disp = fmtSmartDT(disp);
+      else if (H[ci]==="custom_column10") {
+        const n = Number(disp);
+        const dd = !isNaN(n) && n > 0 ? new Date(n * 1000) : new Date(disp);
+        disp = isNaN(dd) ? String(disp) : new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(dd);
+      }
+      else if (H[ci]==="duration"||H[ci]==="duration_break") disp = fmtHMS(disp);
+      else if (H[ci]==="break_details") disp = fmtBreakDetails(disp).replace(/<[^>]*>/g,"");
+      return `<td><input class="cfg-in" value="${esc(disp)}" data-orig="${esc(disp)}"
+        ${isReadonly?`readonly style="color:var(--muted);font-size:.7rem"`:`oninput="markCellDirty(this)"`}
+        data-uid="${esc(uid)}" data-key="${esc(keyVal)}" style="min-width:85px"></td>`;
+    }).join("")}
+    <td style="text-align:center;white-space:nowrap;display:flex;gap:4px;justify-content:center">
+      <button class="btn btn-success btn-sm btn-icon" title="Save row" onclick="saveMgrRow(this,${rn})">
+        <i class="bi bi-floppy-fill"></i></button>
+      <button class="btn btn-danger btn-sm btn-icon" title="Delete row" onclick="deleteMgrRow(this,${rn},'${esc(uid)}')">
+        <i class="bi bi-trash3"></i></button>
+    </td></tr>`;
+  });
+  w.innerHTML = html + "</tbody></table>";
+}
+
+function searchMgr() {
+  const q = ($("db-search").value||"").toLowerCase();
+  document.querySelectorAll("#mgr-t tbody tr").forEach(tr => {
+    const txt = [...tr.querySelectorAll("input")].map(i=>i.value.toLowerCase()).join(" ");
+    tr.style.display = txt.includes(q) ? "" : "none";
+  });
+}
+
+function saveMgrRow(btn, rn) {
+  const inputs = [...document.querySelectorAll(`#mr-${rn} input:not([readonly])`)];
+  const uid = inputs.length ? inputs[0].dataset.uid : "";
+  if (!uid) { toast("Missing record ID — can't save this row.", "error"); return; }
+
+  const updates = inputs.map(i => ({ uid: i.dataset.uid, key: i.dataset.key || "", val: i.value }));
+  btn.disabled = true; btn.innerHTML = `<i class="bi bi-arrow-repeat spin"></i>`;
+  runGS(() => {
+    toast("Row saved.", "success");
+    btn.disabled = false; btn.innerHTML = `<i class="bi bi-floppy-fill"></i>`;
+    inputs.forEach(i => { i.dataset.orig = i.value; i.classList.remove('cell-dirty'); });
+  }, () => { btn.disabled = false; btn.innerHTML = `<i class="bi bi-floppy-fill"></i>`; })
+  .updateRawData(updates, { name: ST.user.name, email: ST.user.email });
+}
+
+function markCellDirty(el) {
+  el.classList.toggle('cell-dirty', el.value !== el.dataset.orig);
+}
+
+function deleteMgrRow(btn, rn, uid) {
+  if (!uid) return toast("Missing record ID — can't delete this row.", "error");
+  if (!confirm("Delete this record permanently? This cannot be undone.")) return;
+  btn.disabled = true; btn.innerHTML = `<i class="bi bi-arrow-repeat spin"></i>`;
+  runGS(() => {
+    toast("Row deleted.", "success");
+    const tr = $("mr-" + rn); if (tr) tr.remove();
+  }, () => { btn.disabled = false; btn.innerHTML = `<i class="bi bi-trash3"></i>`; })
+  .deleteRawData(uid, { name: ST.user.name, email: ST.user.email });
+}
+
+// function searchHist() {
+//   const q = ($("hist-search").value || "").toLowerCase();
+//   document.querySelectorAll("#hist-body tr").forEach(tr => {
+//     const txt = tr.innerText.toLowerCase();
+//     tr.style.display = txt.includes(q) ? "" : "none";
+//   });
+// }
+
+function renderManagerAuditLog() {
+  $("page-root").innerHTML = `
+    <div class="card">
+      <div class="card-hd" style="flex-wrap:wrap;gap:.6rem">
+        <h3><i class="bi bi-journal-check"></i>Audit Log</h3>
+        <div style="display:flex;gap:.5rem;align-items:center;margin-left:auto">
+          <div style="position:relative">
+            <i class="bi bi-search" style="position:absolute;left:9px;top:50%;transform:translateY(-50%);
+              color:var(--muted);font-size:.8rem;pointer-events:none"></i>
+            <input id="al-search" class="fi" style="padding-left:2rem;max-width:190px;height:34px;font-size:.8rem"
+              placeholder="Search…" oninput="searchAuditLog()">
+          </div>
+          <button class="btn btn-outline btn-sm btn-icon" onclick="loadAuditLog()" title="Refresh">
+            <i class="bi bi-arrow-clockwise" id="al-ref-ic"></i>
+          </button>
+        </div>
+      </div>
+      <div id="al-tbl" style="overflow:auto;max-height:72vh">
+        <div class="empty-state"><i class="bi bi-arrow-repeat spin"></i>Loading…</div>
+      </div>
+    </div>`;
+  loadAuditLog();
+}
+
+function loadAuditLog() {
+  const ic = $("al-ref-ic"); if (ic) ic.className = "bi bi-arrow-clockwise spin";
+  runGS(data => {
+    const ic2 = $("al-ref-ic"); if (ic2) ic2.className = "bi bi-arrow-clockwise";
+    const w = $("al-tbl"); if (!w) return;
+    if (!data || data.length < 2) {
+      w.innerHTML = `<div class="empty-state"><i class="bi bi-inbox"></i>No audit entries yet.</div>`; return;
+    }
+    const H = data[0];
+    const rows = data.slice(1).reverse(); // newest first
+    let html = `<table id="al-t"><thead><tr>${H.map(h=>`<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>`;
+    rows.forEach(r => {
+      html += "<tr>" + r.map((v, i) => {
+        if (H[i] === "changes") {
+          let pretty = v;
+          try {
+            const parsed = JSON.parse(v);
+            pretty = parsed.map(c =>
+              `${esc(c.key)}: ${esc(JSON.stringify(c.oldVal))} → ${esc(JSON.stringify(c.newVal))}`
+            ).join("<br>");
+          } catch (e) { pretty = esc(v); }
+          return `<td style="font-size:.72rem;white-space:normal;min-width:220px">${pretty}</td>`;
+        }
+        if (H[i] === "action") {
+          return `<td><span class="badge ${v==="Delete"?"bg-err":"bg-blue"}">${esc(v)}</span></td>`;
+        }
+        return `<td style="font-size:.78rem;white-space:nowrap">${esc(v)}</td>`;
+      }).join("") + "</tr>";
+    });
+    w.innerHTML = html + "</tbody></table>";
+  }).getAuditLog();
+}
+
+function searchAuditLog() {
+  const q = ($("al-search").value || "").toLowerCase();
+  document.querySelectorAll("#al-t tbody tr").forEach(tr => {
+    tr.style.display = tr.innerText.toLowerCase().includes(q) ? "" : "none";
+  });
+}
+function snapRing() {
+  const fill = $("ring-fill");
+  if (!fill) return updateTimers();
+  fill.style.transitionDuration = "0s";
+  updateTimers();
+  requestAnimationFrame(() => requestAnimationFrame(() => fill.style.transitionDuration = ""));
+}
+
+</script>
+</body>
+</html>
