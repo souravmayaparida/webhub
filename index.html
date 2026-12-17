@@ -748,7 +748,7 @@ const $ = id => document.getElementById(id);
 // const gs = google.script.run;
 
 
-const API = 'https://script.google.com/macros/s/AKfycbweL5GNHW6ztCYUjEyvfv49DfXmKH2WMJrIKk3e_dzRJbSK3nW-cmN8q9kghq8-mstb/exec';
+const API = 'https://script.google.com/a/macros/imerit.net/s/AKfycbwX1BUpIFg9tMHNv5Yfixc0owJvJBRSQZWmMngB82GZQDFkk9enJ0aO1r5O_50Nw0PB/exec';
 function shim(ok, fail) {
   return new Proxy({}, { get(_, name) {
     if (name === 'withSuccessHandler') return f => shim(f, fail);
